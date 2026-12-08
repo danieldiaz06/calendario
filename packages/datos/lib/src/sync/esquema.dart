@@ -56,8 +56,16 @@ const especReminders = EspecTabla('reminders', {
   'alarm': TipoCol.booleano,
 });
 
+const especCalendars = EspecTabla('calendars', {
+  ..._comunes,
+  'name': TipoCol.texto,
+  'color': TipoCol.entero,
+  'sort_order': TipoCol.entero,
+});
+
 const especEvents = EspecTabla('events', {
   ..._comunes,
+  'calendar_id': TipoCol.texto,
   'title': TipoCol.texto,
   'location': TipoCol.texto,
   'notes': TipoCol.texto,
@@ -75,7 +83,7 @@ const especEvents = EspecTabla('events', {
 /// Tablas que usa cada app.
 const tablasNotas = [especFolders, especNotes];
 const tablasRecordatorios = [especReminderLists, especReminders];
-const tablasCalendario = [especEvents, especReminderLists, especReminders];
+const tablasCalendario = [especCalendars, especEvents, especReminderLists, especReminders];
 
 /// La app única (Agenda) usa todas.
-const tablasAgenda = [especFolders, especNotes, especReminderLists, especReminders, especEvents];
+const tablasAgenda = [especFolders, especNotes, especReminderLists, especReminders, especCalendars, especEvents];

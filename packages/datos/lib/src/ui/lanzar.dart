@@ -16,10 +16,12 @@ Future<void> lanzarApp({
   WidgetsFlutterBinding.ensureInitialized();
   final nucleo = await Nucleo.abrir(nombre: nombre, tablas: tablas);
   final tema = await TemaElegido.leer();
+  final calendarios = await PrefsCalendarios.leer();
   runApp(ProviderScope(
     overrides: [
       nucleoProvider.overrideWith((ref) => nucleo),
       temaProvider.overrideWith(() => TemaElegido(tema)),
+      prefsCalendariosProvider.overrideWith(() => CalendariosElegidos(calendarios)),
     ],
     child: app,
   ));

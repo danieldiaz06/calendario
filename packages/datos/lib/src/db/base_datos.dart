@@ -63,7 +63,15 @@ class Reminders extends Table with Sincronizable {
   BoolColumn get alarm => boolean().withDefault(const Constant(false))();
 }
 
+class Calendars extends Table with Sincronizable {
+  TextColumn get name => text().withDefault(const Constant(''))();
+  IntColumn get color => integer().withDefault(const Constant(0))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
 class Events extends Table with Sincronizable {
+  /// Calendario al que pertenece (null = sin calendario). Su color se copia en [color].
+  TextColumn get calendarId => text().nullable()();
   TextColumn get title => text().withDefault(const Constant(''))();
   TextColumn get location => text().withDefault(const Constant(''))();
   TextColumn get notes => text().withDefault(const Constant(''))();
@@ -87,12 +95,12 @@ class SyncState extends Table {
   Set<Column<Object>> get primaryKey => {tabla};
 }
 
-@DriftDatabase(tables: [Folders, Notes, ReminderLists, Reminders, Events, SyncState])
+@DriftDatabase(tables: [Folders, Notes, ReminderLists, Reminders, Calendars, Events, SyncState])
 class BaseDatos extends _$BaseDatos {
   BaseDatos(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -107,6 +115,10 @@ class BaseDatos extends _$BaseDatos {
           if (desde < 2) {
             await m.addColumn(reminders, reminders.alarm);
             await m.addColumn(events, events.alarm);
+          }
+          if (desde < 3) {
+            await m.createTable(calendars);
+            await m.addColumn(events, events.calendarId);
           }
         },
       );

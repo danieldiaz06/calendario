@@ -459,6 +459,57 @@ class RepoEventos extends RepoBase {
 
   Stream<List<Event>> todos() => (db.select(db.events)..where((e) => e.deletedAt.isNull())).watch();
 
+  // ----- Calendarios -----
+
+  Stream<List<Calendar>> calendarios() => (db.select(db.calendars)
+        ..where((c) => c.deletedAt.isNull())
+        ..orderBy([(c) => OrderingTerm.asc(c.sortOrder), (c) => OrderingTerm.asc(c.createdAt)]))
+      .watch();
+
+  Future<Calendar?> calendario(String? id) => id == null
+      ? Future.value()
+      : (db.select(db.calendars)..where((c) => c.id.equals(id) & c.deletedAt.isNull())).getSingleOrNull();
+
+  Future<String> crearCalendario(String nombre, int color) async {
+    final id = nuevoId();
+    final n = await db.calendars.count().getSingle();
+    await db.into(db.calendars).insert(CalendarsCompanion.insert(
+          id: id,
+          name: Value(nombre),
+          color: Value(color),
+          sortOrder: Value(n),
+          createdAt: _ahora,
+          updatedAt: _ahora,
+          dirty: const Value(true),
+        ));
+    alCambiar?.call();
+    return id;
+  }
+
+  /// Cambia nombre y color; el color nuevo se aplica a todos sus eventos.
+  Future<void> editarCalendario(String id, String nombre, int color) async {
+    final antes = await calendario(id);
+    await _tocar(db.calendars, id, {'name': (nombre), 'color': (color)});
+    if (antes != null && antes.color != color) {
+      final es = await (db.select(db.events)..where((e) => e.calendarId.equals(id) & e.deletedAt.isNull())).get();
+      for (final e in es) {
+        await _tocar(db.events, e.id, {'color': (color)});
+      }
+    }
+  }
+
+  Future<int> eventosDeCalendario(String id) =>
+      (db.select(db.events)..where((e) => e.calendarId.equals(id) & e.deletedAt.isNull())).get().then((l) => l.length);
+
+  /// Borra el calendario y sus eventos (como en Apple).
+  Future<void> borrarCalendario(String id) async {
+    final es = await (db.select(db.events)..where((e) => e.calendarId.equals(id) & e.deletedAt.isNull())).get();
+    for (final e in es) {
+      await borrar(e.id);
+    }
+    await _tocar(db.calendars, id, {'deleted_at': (_ahora)});
+  }
+
   Future<Event?> obtener(String id) => (db.select(db.events)..where((e) => e.id.equals(id))).getSingleOrNull();
 
   Future<String> crear({
@@ -474,14 +525,17 @@ class RepoEventos extends RepoBase {
     Repeticion repeticion = Repeticion.ninguna,
     int? avisoMinutos,
     bool alarma = false,
+    String? calendario,
   }) async {
     final id = nuevoId();
+    final cal = await this.calendario(calendario);
     await db.into(db.events).insert(EventsCompanion.insert(
           id: id,
+          calendarId: Value(cal?.id),
           title: Value(titulo),
           location: Value(lugar),
           notes: Value(notas),
-          color: Value(color),
+          color: Value(cal?.color ?? color),
           allDay: Value(todoElDia),
           startAt: Value(todoElDia ? null : inicio),
           endAt: Value(todoElDia ? null : fin),
@@ -513,13 +567,16 @@ class RepoEventos extends RepoBase {
     required Repeticion repeticion,
     required int? avisoMinutos,
     bool? alarma,
+    String? calendario,
   }) async {
+    final cal = await this.calendario(calendario);
     await _tocar(db.events, id, {
       if (alarma != null) 'alarm': (alarma),
+      'calendar_id': (cal?.id),
       'title': (titulo),
       'location': (lugar),
       'notes': (notas),
-      'color': (color),
+      'color': (cal?.color ?? color),
       'all_day': (todoElDia),
       'start_at': (todoElDia ? null : inicio),
       'end_at': (todoElDia ? null : fin),

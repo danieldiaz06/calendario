@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -274,7 +275,17 @@ final eventosRepoProvider = Provider((ref) => ref.watch(nucleoProvider.select((n
 
 final listasProvider = StreamProvider((ref) => ref.watch(recordatoriosRepoProvider).listas());
 final recordatoriosProvider = StreamProvider((ref) => ref.watch(recordatoriosRepoProvider).todos());
-final eventosProvider = StreamProvider((ref) => ref.watch(eventosRepoProvider).todos());
+final calendariosProvider = StreamProvider((ref) => ref.watch(eventosRepoProvider).calendarios());
+
+/// Todos los eventos, también los de calendarios ocultos (para buscar o editar).
+final todosEventosProvider = StreamProvider((ref) => ref.watch(eventosRepoProvider).todos());
+
+/// Eventos visibles: sin los de calendarios ocultos en este dispositivo.
+final eventosProvider = Provider<AsyncValue<List<Event>>>((ref) {
+  final ocultos = ref.watch(calendariosOcultosProvider);
+  return ref.watch(todosEventosProvider).whenData(
+      (l) => ocultos.isEmpty ? l : [for (final e in l) if (e.calendarId == null || !ocultos.contains(e.calendarId)) e]);
+});
 final carpetasProvider = StreamProvider((ref) => ref.watch(notasRepoProvider).carpetas());
 
 /// Hora actual que se refresca cada minuto (para "vencido", línea de ahora...).
@@ -285,3 +296,56 @@ final relojProvider = StreamProvider<DateTime>((ref) async* {
 
 /// Para usar el tipo `Value` de drift sin importarlo en las apps.
 typedef Valor<T> = Value<T>;
+
+/// Calendarios ocultos en este dispositivo y el último usado (para los eventos nuevos).
+/// Se guardan en el dispositivo, no se sincronizan (como en Apple).
+class PrefsCalendarios {
+  const PrefsCalendarios({this.ocultos = const {}, this.porDefecto});
+
+  final Set<String> ocultos;
+  final String? porDefecto;
+
+  static const _claveOcultos = 'calendarios_ocultos';
+  static const _clavePorDefecto = 'calendario_por_defecto';
+
+  static Future<PrefsCalendarios> leer() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      return PrefsCalendarios(
+          ocultos: (p.getStringList(_claveOcultos) ?? const []).toSet(), porDefecto: p.getString(_clavePorDefecto));
+    } catch (_) {
+      return const PrefsCalendarios();
+    }
+  }
+}
+
+class CalendariosElegidos extends Notifier<PrefsCalendarios> {
+  CalendariosElegidos([this._inicial = const PrefsCalendarios()]);
+
+  final PrefsCalendarios _inicial;
+
+  @override
+  PrefsCalendarios build() => _inicial;
+
+  Future<void> mostrar(String id, bool visible) async {
+    final o = {...state.ocultos};
+    visible ? o.remove(id) : o.add(id);
+    state = PrefsCalendarios(ocultos: o, porDefecto: state.porDefecto);
+    try {
+      await (await SharedPreferences.getInstance()).setStringList(PrefsCalendarios._claveOcultos, o.toList());
+    } catch (_) {}
+  }
+
+  Future<void> usar(String? id) async {
+    if (id == state.porDefecto) return;
+    state = PrefsCalendarios(ocultos: state.ocultos, porDefecto: id);
+    try {
+      final p = await SharedPreferences.getInstance();
+      id == null ? await p.remove(PrefsCalendarios._clavePorDefecto) : await p.setString(PrefsCalendarios._clavePorDefecto, id);
+    } catch (_) {}
+  }
+}
+
+final prefsCalendariosProvider = NotifierProvider<CalendariosElegidos, PrefsCalendarios>(CalendariosElegidos.new);
+final calendariosOcultosProvider = Provider((ref) => ref.watch(prefsCalendariosProvider).ocultos);
+

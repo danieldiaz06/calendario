@@ -74,12 +74,18 @@ void main() {
       // Simula el esquema anterior: sin la columna alarm y con user_version 1.
       await db1.customStatement('ALTER TABLE reminders DROP COLUMN alarm');
       await db1.customStatement('ALTER TABLE events DROP COLUMN alarm');
+      await db1.customStatement('ALTER TABLE events DROP COLUMN calendar_id');
+      await db1.customStatement('DROP TABLE calendars');
       await db1.customStatement('PRAGMA user_version = 1');
       await db1.close();
       final db2 = BaseDatos(NativeDatabase(f));
       final r = await RepoRecordatorios(db2).obtener(id);
       expect(r!.title, 'Antiguo');
       expect(r.alarm, isFalse);
+      // La versión 3 añade los calendarios.
+      final c = await RepoEventos(db2).crearCalendario('Nuevo', 1);
+      final e = await RepoEventos(db2).crear(titulo: 'x', todoElDia: true, fechaInicio: Fecha(2026, 1, 1), calendario: c);
+      expect((await RepoEventos(db2).obtener(e))!.calendarId, c);
       await db2.close();
     });
 

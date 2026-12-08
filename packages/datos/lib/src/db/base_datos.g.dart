@@ -2841,6 +2841,616 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   }
 }
 
+class $CalendarsTable extends Calendars
+    with TableInfo<$CalendarsTable, Calendar> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CalendarsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _serverUpdatedAtMeta = const VerificationMeta(
+    'serverUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<String> serverUpdatedAt = GeneratedColumn<String>(
+    'server_updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<int> color = GeneratedColumn<int>(
+    'color',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    dirty,
+    rev,
+    serverUpdatedAt,
+    name,
+    color,
+    sortOrder,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'calendars';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Calendar> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    if (data.containsKey('server_updated_at')) {
+      context.handle(
+        _serverUpdatedAtMeta,
+        serverUpdatedAt.isAcceptableOrUnknown(
+          data['server_updated_at']!,
+          _serverUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Calendar map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Calendar(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+      serverUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_updated_at'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+    );
+  }
+
+  @override
+  $CalendarsTable createAlias(String alias) {
+    return $CalendarsTable(attachedDatabase, alias);
+  }
+}
+
+class Calendar extends DataClass implements Insertable<Calendar> {
+  final String id;
+  final DateTime createdAt;
+
+  /// Hora del servidor (o local mientras está pendiente de subir).
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+
+  /// Hay cambios sin subir.
+  final bool dirty;
+
+  /// Revisión local: sube con cada cambio; evita perder ediciones hechas durante una subida.
+  final int rev;
+
+  /// updated_at del servidor que conocíamos al editar (para detectar conflictos).
+  final String? serverUpdatedAt;
+  final String name;
+  final int color;
+  final int sortOrder;
+  const Calendar({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.dirty,
+    required this.rev,
+    this.serverUpdatedAt,
+    required this.name,
+    required this.color,
+    required this.sortOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['dirty'] = Variable<bool>(dirty);
+    map['rev'] = Variable<int>(rev);
+    if (!nullToAbsent || serverUpdatedAt != null) {
+      map['server_updated_at'] = Variable<String>(serverUpdatedAt);
+    }
+    map['name'] = Variable<String>(name);
+    map['color'] = Variable<int>(color);
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  CalendarsCompanion toCompanion(bool nullToAbsent) {
+    return CalendarsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      dirty: Value(dirty),
+      rev: Value(rev),
+      serverUpdatedAt: serverUpdatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverUpdatedAt),
+      name: Value(name),
+      color: Value(color),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory Calendar.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Calendar(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      rev: serializer.fromJson<int>(json['rev']),
+      serverUpdatedAt: serializer.fromJson<String?>(json['serverUpdatedAt']),
+      name: serializer.fromJson<String>(json['name']),
+      color: serializer.fromJson<int>(json['color']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'dirty': serializer.toJson<bool>(dirty),
+      'rev': serializer.toJson<int>(rev),
+      'serverUpdatedAt': serializer.toJson<String?>(serverUpdatedAt),
+      'name': serializer.toJson<String>(name),
+      'color': serializer.toJson<int>(color),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  Calendar copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    bool? dirty,
+    int? rev,
+    Value<String?> serverUpdatedAt = const Value.absent(),
+    String? name,
+    int? color,
+    int? sortOrder,
+  }) => Calendar(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    dirty: dirty ?? this.dirty,
+    rev: rev ?? this.rev,
+    serverUpdatedAt: serverUpdatedAt.present
+        ? serverUpdatedAt.value
+        : this.serverUpdatedAt,
+    name: name ?? this.name,
+    color: color ?? this.color,
+    sortOrder: sortOrder ?? this.sortOrder,
+  );
+  Calendar copyWithCompanion(CalendarsCompanion data) {
+    return Calendar(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      rev: data.rev.present ? data.rev.value : this.rev,
+      serverUpdatedAt: data.serverUpdatedAt.present
+          ? data.serverUpdatedAt.value
+          : this.serverUpdatedAt,
+      name: data.name.present ? data.name.value : this.name,
+      color: data.color.present ? data.color.value : this.color,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Calendar(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
+          ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('name: $name, ')
+          ..write('color: $color, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    dirty,
+    rev,
+    serverUpdatedAt,
+    name,
+    color,
+    sortOrder,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Calendar &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.dirty == this.dirty &&
+          other.rev == this.rev &&
+          other.serverUpdatedAt == this.serverUpdatedAt &&
+          other.name == this.name &&
+          other.color == this.color &&
+          other.sortOrder == this.sortOrder);
+}
+
+class CalendarsCompanion extends UpdateCompanion<Calendar> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<bool> dirty;
+  final Value<int> rev;
+  final Value<String?> serverUpdatedAt;
+  final Value<String> name;
+  final Value<int> color;
+  final Value<int> sortOrder;
+  final Value<int> rowid;
+  const CalendarsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.serverUpdatedAt = const Value.absent(),
+    this.name = const Value.absent(),
+    this.color = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CalendarsCompanion.insert({
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.serverUpdatedAt = const Value.absent(),
+    this.name = const Value.absent(),
+    this.color = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<Calendar> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<bool>? dirty,
+    Expression<int>? rev,
+    Expression<String>? serverUpdatedAt,
+    Expression<String>? name,
+    Expression<int>? color,
+    Expression<int>? sortOrder,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (dirty != null) 'dirty': dirty,
+      if (rev != null) 'rev': rev,
+      if (serverUpdatedAt != null) 'server_updated_at': serverUpdatedAt,
+      if (name != null) 'name': name,
+      if (color != null) 'color': color,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CalendarsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<bool>? dirty,
+    Value<int>? rev,
+    Value<String?>? serverUpdatedAt,
+    Value<String>? name,
+    Value<int>? color,
+    Value<int>? sortOrder,
+    Value<int>? rowid,
+  }) {
+    return CalendarsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      dirty: dirty ?? this.dirty,
+      rev: rev ?? this.rev,
+      serverUpdatedAt: serverUpdatedAt ?? this.serverUpdatedAt,
+      name: name ?? this.name,
+      color: color ?? this.color,
+      sortOrder: sortOrder ?? this.sortOrder,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (serverUpdatedAt.present) {
+      map['server_updated_at'] = Variable<String>(serverUpdatedAt.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<int>(color.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CalendarsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
+          ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('name: $name, ')
+          ..write('color: $color, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $EventsTable extends Events with TableInfo<$EventsTable, Event> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -2917,6 +3527,17 @@ class $EventsTable extends Events with TableInfo<$EventsTable, Event> {
   @override
   late final GeneratedColumn<String> serverUpdatedAt = GeneratedColumn<String>(
     'server_updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _calendarIdMeta = const VerificationMeta(
+    'calendarId',
+  );
+  @override
+  late final GeneratedColumn<String> calendarId = GeneratedColumn<String>(
+    'calendar_id',
     aliasedName,
     true,
     type: DriftSqlType.string,
@@ -3062,6 +3683,7 @@ class $EventsTable extends Events with TableInfo<$EventsTable, Event> {
     dirty,
     rev,
     serverUpdatedAt,
+    calendarId,
     title,
     location,
     notes,
@@ -3133,6 +3755,12 @@ class $EventsTable extends Events with TableInfo<$EventsTable, Event> {
           data['server_updated_at']!,
           _serverUpdatedAtMeta,
         ),
+      );
+    }
+    if (data.containsKey('calendar_id')) {
+      context.handle(
+        _calendarIdMeta,
+        calendarId.isAcceptableOrUnknown(data['calendar_id']!, _calendarIdMeta),
       );
     }
     if (data.containsKey('title')) {
@@ -3247,6 +3875,10 @@ class $EventsTable extends Events with TableInfo<$EventsTable, Event> {
         DriftSqlType.string,
         data['${effectivePrefix}server_updated_at'],
       ),
+      calendarId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}calendar_id'],
+      ),
       title: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}title'],
@@ -3320,6 +3952,9 @@ class Event extends DataClass implements Insertable<Event> {
 
   /// updated_at del servidor que conocíamos al editar (para detectar conflictos).
   final String? serverUpdatedAt;
+
+  /// Calendario al que pertenece (null = sin calendario). Su color se copia en [color].
+  final String? calendarId;
   final String title;
   final String location;
   final String notes;
@@ -3340,6 +3975,7 @@ class Event extends DataClass implements Insertable<Event> {
     required this.dirty,
     required this.rev,
     this.serverUpdatedAt,
+    this.calendarId,
     required this.title,
     required this.location,
     required this.notes,
@@ -3366,6 +4002,9 @@ class Event extends DataClass implements Insertable<Event> {
     map['rev'] = Variable<int>(rev);
     if (!nullToAbsent || serverUpdatedAt != null) {
       map['server_updated_at'] = Variable<String>(serverUpdatedAt);
+    }
+    if (!nullToAbsent || calendarId != null) {
+      map['calendar_id'] = Variable<String>(calendarId);
     }
     map['title'] = Variable<String>(title);
     map['location'] = Variable<String>(location);
@@ -3405,6 +4044,9 @@ class Event extends DataClass implements Insertable<Event> {
       serverUpdatedAt: serverUpdatedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(serverUpdatedAt),
+      calendarId: calendarId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(calendarId),
       title: Value(title),
       location: Value(location),
       notes: Value(notes),
@@ -3443,6 +4085,7 @@ class Event extends DataClass implements Insertable<Event> {
       dirty: serializer.fromJson<bool>(json['dirty']),
       rev: serializer.fromJson<int>(json['rev']),
       serverUpdatedAt: serializer.fromJson<String?>(json['serverUpdatedAt']),
+      calendarId: serializer.fromJson<String?>(json['calendarId']),
       title: serializer.fromJson<String>(json['title']),
       location: serializer.fromJson<String>(json['location']),
       notes: serializer.fromJson<String>(json['notes']),
@@ -3468,6 +4111,7 @@ class Event extends DataClass implements Insertable<Event> {
       'dirty': serializer.toJson<bool>(dirty),
       'rev': serializer.toJson<int>(rev),
       'serverUpdatedAt': serializer.toJson<String?>(serverUpdatedAt),
+      'calendarId': serializer.toJson<String?>(calendarId),
       'title': serializer.toJson<String>(title),
       'location': serializer.toJson<String>(location),
       'notes': serializer.toJson<String>(notes),
@@ -3491,6 +4135,7 @@ class Event extends DataClass implements Insertable<Event> {
     bool? dirty,
     int? rev,
     Value<String?> serverUpdatedAt = const Value.absent(),
+    Value<String?> calendarId = const Value.absent(),
     String? title,
     String? location,
     String? notes,
@@ -3513,6 +4158,7 @@ class Event extends DataClass implements Insertable<Event> {
     serverUpdatedAt: serverUpdatedAt.present
         ? serverUpdatedAt.value
         : this.serverUpdatedAt,
+    calendarId: calendarId.present ? calendarId.value : this.calendarId,
     title: title ?? this.title,
     location: location ?? this.location,
     notes: notes ?? this.notes,
@@ -3537,6 +4183,9 @@ class Event extends DataClass implements Insertable<Event> {
       serverUpdatedAt: data.serverUpdatedAt.present
           ? data.serverUpdatedAt.value
           : this.serverUpdatedAt,
+      calendarId: data.calendarId.present
+          ? data.calendarId.value
+          : this.calendarId,
       title: data.title.present ? data.title.value : this.title,
       location: data.location.present ? data.location.value : this.location,
       notes: data.notes.present ? data.notes.value : this.notes,
@@ -3564,6 +4213,7 @@ class Event extends DataClass implements Insertable<Event> {
           ..write('dirty: $dirty, ')
           ..write('rev: $rev, ')
           ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('calendarId: $calendarId, ')
           ..write('title: $title, ')
           ..write('location: $location, ')
           ..write('notes: $notes, ')
@@ -3589,6 +4239,7 @@ class Event extends DataClass implements Insertable<Event> {
     dirty,
     rev,
     serverUpdatedAt,
+    calendarId,
     title,
     location,
     notes,
@@ -3613,6 +4264,7 @@ class Event extends DataClass implements Insertable<Event> {
           other.dirty == this.dirty &&
           other.rev == this.rev &&
           other.serverUpdatedAt == this.serverUpdatedAt &&
+          other.calendarId == this.calendarId &&
           other.title == this.title &&
           other.location == this.location &&
           other.notes == this.notes &&
@@ -3635,6 +4287,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
   final Value<bool> dirty;
   final Value<int> rev;
   final Value<String?> serverUpdatedAt;
+  final Value<String?> calendarId;
   final Value<String> title;
   final Value<String> location;
   final Value<String> notes;
@@ -3656,6 +4309,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
     this.dirty = const Value.absent(),
     this.rev = const Value.absent(),
     this.serverUpdatedAt = const Value.absent(),
+    this.calendarId = const Value.absent(),
     this.title = const Value.absent(),
     this.location = const Value.absent(),
     this.notes = const Value.absent(),
@@ -3678,6 +4332,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
     this.dirty = const Value.absent(),
     this.rev = const Value.absent(),
     this.serverUpdatedAt = const Value.absent(),
+    this.calendarId = const Value.absent(),
     this.title = const Value.absent(),
     this.location = const Value.absent(),
     this.notes = const Value.absent(),
@@ -3702,6 +4357,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
     Expression<bool>? dirty,
     Expression<int>? rev,
     Expression<String>? serverUpdatedAt,
+    Expression<String>? calendarId,
     Expression<String>? title,
     Expression<String>? location,
     Expression<String>? notes,
@@ -3724,6 +4380,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
       if (dirty != null) 'dirty': dirty,
       if (rev != null) 'rev': rev,
       if (serverUpdatedAt != null) 'server_updated_at': serverUpdatedAt,
+      if (calendarId != null) 'calendar_id': calendarId,
       if (title != null) 'title': title,
       if (location != null) 'location': location,
       if (notes != null) 'notes': notes,
@@ -3748,6 +4405,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
     Value<bool>? dirty,
     Value<int>? rev,
     Value<String?>? serverUpdatedAt,
+    Value<String?>? calendarId,
     Value<String>? title,
     Value<String>? location,
     Value<String>? notes,
@@ -3770,6 +4428,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
       dirty: dirty ?? this.dirty,
       rev: rev ?? this.rev,
       serverUpdatedAt: serverUpdatedAt ?? this.serverUpdatedAt,
+      calendarId: calendarId ?? this.calendarId,
       title: title ?? this.title,
       location: location ?? this.location,
       notes: notes ?? this.notes,
@@ -3809,6 +4468,9 @@ class EventsCompanion extends UpdateCompanion<Event> {
     }
     if (serverUpdatedAt.present) {
       map['server_updated_at'] = Variable<String>(serverUpdatedAt.value);
+    }
+    if (calendarId.present) {
+      map['calendar_id'] = Variable<String>(calendarId.value);
     }
     if (title.present) {
       map['title'] = Variable<String>(title.value);
@@ -3862,6 +4524,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
           ..write('dirty: $dirty, ')
           ..write('rev: $rev, ')
           ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('calendarId: $calendarId, ')
           ..write('title: $title, ')
           ..write('location: $location, ')
           ..write('notes: $notes, ')
@@ -4104,6 +4767,7 @@ abstract class _$BaseDatos extends GeneratedDatabase {
   late final $NotesTable notes = $NotesTable(this);
   late final $ReminderListsTable reminderLists = $ReminderListsTable(this);
   late final $RemindersTable reminders = $RemindersTable(this);
+  late final $CalendarsTable calendars = $CalendarsTable(this);
   late final $EventsTable events = $EventsTable(this);
   late final $SyncStateTable syncState = $SyncStateTable(this);
   @override
@@ -4115,6 +4779,7 @@ abstract class _$BaseDatos extends GeneratedDatabase {
     notes,
     reminderLists,
     reminders,
+    calendars,
     events,
     syncState,
   ];
@@ -5477,6 +6142,306 @@ typedef $$RemindersTableProcessedTableManager =
       Reminder,
       PrefetchHooks Function()
     >;
+typedef $$CalendarsTableCreateCompanionBuilder =
+    CalendarsCompanion Function({
+      required String id,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<bool> dirty,
+      Value<int> rev,
+      Value<String?> serverUpdatedAt,
+      Value<String> name,
+      Value<int> color,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
+typedef $$CalendarsTableUpdateCompanionBuilder =
+    CalendarsCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<bool> dirty,
+      Value<int> rev,
+      Value<String?> serverUpdatedAt,
+      Value<String> name,
+      Value<int> color,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
+
+class $$CalendarsTableFilterComposer
+    extends Composer<_$BaseDatos, $CalendarsTable> {
+  $$CalendarsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CalendarsTableOrderingComposer
+    extends Composer<_$BaseDatos, $CalendarsTable> {
+  $$CalendarsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CalendarsTableAnnotationComposer
+    extends Composer<_$BaseDatos, $CalendarsTable> {
+  $$CalendarsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<int> get rev =>
+      $composableBuilder(column: $table.rev, builder: (column) => column);
+
+  GeneratedColumn<String> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+}
+
+class $$CalendarsTableTableManager
+    extends
+        RootTableManager<
+          _$BaseDatos,
+          $CalendarsTable,
+          Calendar,
+          $$CalendarsTableFilterComposer,
+          $$CalendarsTableOrderingComposer,
+          $$CalendarsTableAnnotationComposer,
+          $$CalendarsTableCreateCompanionBuilder,
+          $$CalendarsTableUpdateCompanionBuilder,
+          (Calendar, BaseReferences<_$BaseDatos, $CalendarsTable, Calendar>),
+          Calendar,
+          PrefetchHooks Function()
+        > {
+  $$CalendarsTableTableManager(_$BaseDatos db, $CalendarsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CalendarsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CalendarsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CalendarsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
+                Value<String?> serverUpdatedAt = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> color = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CalendarsCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                dirty: dirty,
+                rev: rev,
+                serverUpdatedAt: serverUpdatedAt,
+                name: name,
+                color: color,
+                sortOrder: sortOrder,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
+                Value<String?> serverUpdatedAt = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> color = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CalendarsCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                dirty: dirty,
+                rev: rev,
+                serverUpdatedAt: serverUpdatedAt,
+                name: name,
+                color: color,
+                sortOrder: sortOrder,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CalendarsTable, Calendar>(table),
+                  BaseReferences<_$BaseDatos, $CalendarsTable, Calendar>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CalendarsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BaseDatos,
+      $CalendarsTable,
+      Calendar,
+      $$CalendarsTableFilterComposer,
+      $$CalendarsTableOrderingComposer,
+      $$CalendarsTableAnnotationComposer,
+      $$CalendarsTableCreateCompanionBuilder,
+      $$CalendarsTableUpdateCompanionBuilder,
+      (Calendar, BaseReferences<_$BaseDatos, $CalendarsTable, Calendar>),
+      Calendar,
+      PrefetchHooks Function()
+    >;
 typedef $$EventsTableCreateCompanionBuilder =
     EventsCompanion Function({
       required String id,
@@ -5486,6 +6451,7 @@ typedef $$EventsTableCreateCompanionBuilder =
       Value<bool> dirty,
       Value<int> rev,
       Value<String?> serverUpdatedAt,
+      Value<String?> calendarId,
       Value<String> title,
       Value<String> location,
       Value<String> notes,
@@ -5509,6 +6475,7 @@ typedef $$EventsTableUpdateCompanionBuilder =
       Value<bool> dirty,
       Value<int> rev,
       Value<String?> serverUpdatedAt,
+      Value<String?> calendarId,
       Value<String> title,
       Value<String> location,
       Value<String> notes,
@@ -5564,6 +6531,11 @@ class $$EventsTableFilterComposer extends Composer<_$BaseDatos, $EventsTable> {
 
   ColumnFilters<String> get serverUpdatedAt => $composableBuilder(
     column: $table.serverUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get calendarId => $composableBuilder(
+    column: $table.calendarId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5672,6 +6644,11 @@ class $$EventsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get calendarId => $composableBuilder(
+    column: $table.calendarId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get title => $composableBuilder(
     column: $table.title,
     builder: (column) => ColumnOrderings(column),
@@ -5765,6 +6742,11 @@ class $$EventsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get calendarId => $composableBuilder(
+    column: $table.calendarId,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get title =>
       $composableBuilder(column: $table.title, builder: (column) => column);
 
@@ -5839,6 +6821,7 @@ class $$EventsTableTableManager
                 Value<bool> dirty = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String?> serverUpdatedAt = const Value.absent(),
+                Value<String?> calendarId = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String> location = const Value.absent(),
                 Value<String> notes = const Value.absent(),
@@ -5860,6 +6843,7 @@ class $$EventsTableTableManager
                 dirty: dirty,
                 rev: rev,
                 serverUpdatedAt: serverUpdatedAt,
+                calendarId: calendarId,
                 title: title,
                 location: location,
                 notes: notes,
@@ -5883,6 +6867,7 @@ class $$EventsTableTableManager
                 Value<bool> dirty = const Value.absent(),
                 Value<int> rev = const Value.absent(),
                 Value<String?> serverUpdatedAt = const Value.absent(),
+                Value<String?> calendarId = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String> location = const Value.absent(),
                 Value<String> notes = const Value.absent(),
@@ -5904,6 +6889,7 @@ class $$EventsTableTableManager
                 dirty: dirty,
                 rev: rev,
                 serverUpdatedAt: serverUpdatedAt,
+                calendarId: calendarId,
                 title: title,
                 location: location,
                 notes: notes,
@@ -6113,6 +7099,8 @@ class $BaseDatosManager {
       $$ReminderListsTableTableManager(_db, _db.reminderLists);
   $$RemindersTableTableManager get reminders =>
       $$RemindersTableTableManager(_db, _db.reminders);
+  $$CalendarsTableTableManager get calendars =>
+      $$CalendarsTableTableManager(_db, _db.calendars);
   $$EventsTableTableManager get events =>
       $$EventsTableTableManager(_db, _db.events);
   $$SyncStateTableTableManager get syncState =>
