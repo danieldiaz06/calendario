@@ -32,8 +32,7 @@ class Nucleo extends ChangeNotifier {
     eventos = RepoEventos(db, alCambiar: _cambioLocal, avisos: avisos);
   }
 
-  /// Constructor para tests y capturas (sin servidor).
-  @visibleForTesting
+  /// Sin servidor ni avisos: solo para tests y capturas.
   factory Nucleo.local(BaseDatos db, List<EspecTabla> tablas) => Nucleo._(db, tablas, null, null);
 
   final BaseDatos db;

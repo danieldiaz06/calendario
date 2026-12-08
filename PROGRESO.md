@@ -11,7 +11,16 @@
 - [x] Repo en GitHub "mis-apps" + primer workflow en verde (run 48075003940: 3 ZIP + 3 .ipa).
 - [x] Proyecto Supabase "mis-apps" (eu-west-3, plan gratuito) + migración + secrets en GitHub. Asesor de seguridad sin avisos.
 
-## Bloque 2 · Recordatorios (en curso)
-## Bloque 3 · Calendario (pendiente)
+## Bloque 2 · Recordatorios (hecho, pendiente de CI)
+- [x] Barra lateral: Buscar, Hoy, Programados, Todos, Completados (con contadores) y listas con color (crear, editar, eliminar).
+- [x] Alta rápida con vista previa ("comprar pan mañana 18:00", "cada lunes", "!!").
+- [x] Filas con casilla, prioridad, fecha (en rojo si vence), repetición, lista y subtareas.
+- [x] Detalle: título, notas, lista, fecha, hora, repetición, prioridad y subtareas; se guarda al cerrar.
+- [x] Aviso local a la hora; se cancela al completar o borrar (lógica en `packages/datos`).
+- [x] Ctrl+N nuevo, Ctrl+F buscar, Esc cerrar.
+- [x] 7 tests de widgets (alta rápida, completar, detalle, 390/1440 claro/oscuro sin desbordes).
+- [x] Capturas revisadas en `apps/recordatorios/test/capturas` (se regeneran con `CAPTURAS=1 flutter test --update-goldens`).
+- [x] Iconos propios de las tres apps (`packages/pruebas/test/iconos_test.dart`).
+## Bloque 3 · Calendario (en curso)
 ## Bloque 4 · Notas (pendiente)
 ## Bloque 5 · Repaso final (pendiente)
