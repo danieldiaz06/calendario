@@ -386,6 +386,12 @@ class Atajos extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Dentro de una app con varias secciones, los atajos los gestiona el armazón.
+    final registro = RegistroAtajos.of(context);
+    if (registro != null) {
+      registro.guardar(onCrear, onBuscar, onCerrar);
+      return child;
+    }
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyN, control: true): ?onCrear,
@@ -395,6 +401,18 @@ class Atajos extends StatelessWidget {
       child: Focus(autofocus: true, child: child),
     );
   }
+}
+
+/// Recoge los atajos de una sección para que el armazón los aplique a la sección visible.
+class RegistroAtajos extends InheritedWidget {
+  const RegistroAtajos({super.key, required this.guardar, required super.child});
+
+  final void Function(VoidCallback? crear, VoidCallback? buscar, VoidCallback? cerrar) guardar;
+
+  static RegistroAtajos? of(BuildContext context) => context.getInheritedWidgetOfExactType<RegistroAtajos>();
+
+  @override
+  bool updateShouldNotify(RegistroAtajos oldWidget) => false;
 }
 
 /// Muestra un menú contextual en una posición.

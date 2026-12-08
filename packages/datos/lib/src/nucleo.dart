@@ -26,9 +26,7 @@ abstract final class Config {
 class Nucleo extends ChangeNotifier {
   Nucleo._(this.db, this.tablas, this.cliente, this.avisos) {
     notas = RepoNotas(db, alCambiar: _cambioLocal);
-    // Los avisos de recordatorios solo los programa la app Recordatorios (evita duplicados).
-    recordatorios = RepoRecordatorios(db,
-        alCambiar: _cambioLocal, avisos: tablas.contains(especEvents) ? null : avisos);
+    recordatorios = RepoRecordatorios(db, alCambiar: _cambioLocal, avisos: avisos);
     eventos = RepoEventos(db, alCambiar: _cambioLocal, avisos: avisos);
   }
 
@@ -132,10 +130,11 @@ class Nucleo extends ChangeNotifier {
 
   Future<void> _reprogramarAvisos() async {
     try {
-      if (tablas.contains(especReminders)) {
-        await recordatorios.reprogramarTodo();
-      }
-      if (tablas.contains(especEvents)) await eventos.reprogramarTodo();
+      // Todos juntos: sincronizar() cancela los pendientes y programa los más próximos.
+      await avisos?.sincronizar([
+        if (tablas.contains(especReminders)) ...await recordatorios.conAviso(),
+        if (tablas.contains(especEvents)) ...await eventos.conAviso(),
+      ]);
     } catch (e) {
       debugPrint('No se pudieron programar avisos: $e');
     }

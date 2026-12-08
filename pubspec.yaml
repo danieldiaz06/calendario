@@ -6,6 +6,4 @@ workspace:
   - packages/diseno
   - packages/datos
   - packages/pruebas
-  - apps/notas
-  - apps/recordatorios
-  - apps/calendario
+  - apps/agenda

@@ -15,3 +15,5 @@ cambia "Site URL" por `https://github.com/danieldiaz06/mis-apps` (o desactiva "C
 
 ## Instalar las apps
 Sigue los pasos de `README.md` (ZIP en Windows; Sideloadly con tu Apple ID en iPhone, se renueva cada 7 días).
+Ahora es **una sola app, Agenda**: desinstala Notas, Recordatorios y Calendario si las tenías (los datos están en tu cuenta).
+La primera vez que marques algo como alarma, el iPhone pedirá permiso para alarmas: acéptalo.

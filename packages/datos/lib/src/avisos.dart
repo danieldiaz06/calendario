@@ -122,7 +122,7 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
     return e.location.isEmpty ? cuando : '$cuando · ${e.location}';
   }
 
-  @override
+  /// Cancela los avisos pendientes y programa los más próximos de [elementos] (recordatorios y eventos).
   Future<void> sincronizar(List<Object> elementos) async {
     if (!_listo) return;
     final ahora = Tiempo.ahoraUtc();

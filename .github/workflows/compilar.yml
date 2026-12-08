@@ -33,7 +33,7 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - name: Tests
         run: |
-          for d in packages/datos packages/diseno apps/recordatorios apps/calendario apps/notas; do
+          for d in packages/datos packages/diseno apps/agenda; do
             if [ -d "$d/test" ]; then (cd "$d" && flutter test) || exit 1; fi
           done
 
@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [notas, recordatorios, calendario]
+        app: [agenda]
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -92,7 +92,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [notas, recordatorios, calendario]
+        app: [agenda]
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -113,7 +113,6 @@ jobs:
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: flutter build ios --release --no-codesign --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
       - name: Comprobar AlarmKit
-        if: matrix.app != 'notas'
         run: otool -L "apps/${{ matrix.app }}/build/ios/iphoneos/Runner.app/Runner" | grep -q AlarmKit
       - name: Empaquetar .ipa
         run: |

@@ -20,3 +20,6 @@
 - Notas: la exportación en iPhone usa el menú Compartir (no hay "Guardar como" en iOS sin extensiones).
 - El marco común usa un `Scaffold` para poder mostrar avisos con "Deshacer" y encoger el contenido cuando sale el teclado.
 - Alarmas (a petición tuya): recordatorios con hora y eventos con aviso pueden "sonar como alarma". iPhone con iOS 26+: alarma del sistema (AlarmKit), suena aunque esté en silencio; con iOS anterior, notificación normal. Windows: notificación en modo alarma (se queda en pantalla y repite el sonido hasta pulsar "Parar"). El código nativo va dentro de AppDelegate.swift para no editar el proyecto de Xcode sin Mac.
+- Una sola app, **Agenda** (a petición tuya), en lugar de tres: secciones Calendario, Recordatorios y Notas con un riel a la izquierda (Windows) o una barra inferior (iPhone). Cada sección conserva su color y su estado al cambiar. Se abre en Calendario. Con un Apple ID gratuito ocupa 1 hueco de 3.
+- Los avisos de recordatorios y eventos se programan juntos en una sola pasada (antes cada app programaba los suyos).
+- Icono propio: tres franjas (rojo, azul, amarillo) sobre fondo oscuro.

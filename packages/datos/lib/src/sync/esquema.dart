@@ -76,3 +76,6 @@ const especEvents = EspecTabla('events', {
 const tablasNotas = [especFolders, especNotes];
 const tablasRecordatorios = [especReminderLists, especReminders];
 const tablasCalendario = [especEvents, especReminderLists, especReminders];
+
+/// La app única (Agenda) usa todas.
+const tablasAgenda = [especFolders, especNotes, especReminderLists, especReminders, especEvents];

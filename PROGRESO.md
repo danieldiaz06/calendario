@@ -42,4 +42,12 @@
 - [x] Las copias por conflicto ya las crea la sincronización (paquete datos).
 - [x] 15 tests (6 de lógica Markdown, 9 de pantalla, 390/1440 claro/oscuro sin desbordes).
 - [x] Capturas revisadas en `apps/notas/test/capturas`.
+## Alarmas (hecho, CI en verde: run 48088938051)
+- [x] "Sonar como alarma" en recordatorios con hora y eventos con aviso; sincronizado (columna `alarm`).
+- [x] iPhone: AlarmKit (iOS 26+), con respaldo de notificación normal. Windows: notificación de alarma.
+## Una sola app: Agenda (hecho, pendiente de CI)
+- [x] Notas, Recordatorios y Calendario dentro de `apps/agenda`; riel (>=600 px) o barra inferior (<600 px).
+- [x] Atajos Ctrl+1/2/3 para cambiar de sección; Ctrl+N/F/Esc actúan en la sección visible.
+- [x] 37 tests (33 de las secciones + 4 del armazón).
+## Pulido visual (en curso)
 ## Bloque 5 · Repaso final (pendiente)

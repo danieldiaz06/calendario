@@ -360,15 +360,10 @@ class RepoRecordatorios extends RepoBase {
     }
   }
 
-  /// Vuelve a programar todos los avisos (tras sincronizar o al arrancar).
-  Future<void> reprogramarTodo() async {
-    final a = avisos;
-    if (a == null) return;
-    final l = await (db.select(db.reminders)
-          ..where((r) => r.deletedAt.isNull() & r.completedAt.isNull() & r.dueAt.isNotNull()))
-        .get();
-    await a.sincronizar(l);
-  }
+  /// Recordatorios que pueden tener aviso (para reprogramarlos todos de una vez).
+  Future<List<Reminder>> conAviso() => (db.select(db.reminders)
+        ..where((r) => r.deletedAt.isNull() & r.completedAt.isNull() & r.dueAt.isNotNull()))
+      .get();
 
   static List<Reminder> filtrar(List<Reminder> todos, VistaRecordatorios v, {String? lista, DateTime? ahora}) {
     final hoy = Fecha.deInstante(ahora ?? Tiempo.ahoraUtc());
@@ -415,7 +410,6 @@ class RepoRecordatorios extends RepoBase {
 abstract class AvisosRecordatorios {
   Future<void> programar(Reminder r);
   Future<void> cancelar(String id);
-  Future<void> sincronizar(List<Reminder> pendientes);
 }
 
 // =================== EVENTOS ===================
@@ -563,12 +557,9 @@ class RepoEventos extends RepoBase {
     }
   }
 
-  Future<void> reprogramarTodo() async {
-    final a = avisos;
-    if (a == null) return;
-    final l = await (db.select(db.events)..where((e) => e.deletedAt.isNull() & e.alertMinutes.isNotNull())).get();
-    await a.sincronizar(l);
-  }
+  /// Eventos con aviso (para reprogramarlos todos de una vez).
+  Future<List<Event>> conAviso() =>
+      (db.select(db.events)..where((e) => e.deletedAt.isNull() & e.alertMinutes.isNotNull())).get();
 
   /// Ocurrencias que se ven entre [desde] y [hasta] (inclusive).
   static List<Ocurrencia> expandir(List<Event> eventos, Fecha desde, Fecha hasta) {
@@ -608,5 +599,4 @@ class RepoEventos extends RepoBase {
 abstract class AvisosEventos {
   Future<void> programar(Event e);
   Future<void> cancelar(String id);
-  Future<void> sincronizar(List<Event> conAviso);
 }
