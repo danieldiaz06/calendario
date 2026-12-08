@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -54,14 +55,28 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
     windows: WindowsNotificationDetails(),
   );
 
-  Future<void> _programarEn(String id, DateTime cuando, String titulo, String cuerpo) async {
+  /// En Windows, una alarma es una notificación que se queda en pantalla y repite el sonido.
+  static const _detallesAlarma = NotificationDetails(
+    iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true, presentBanner: true),
+    macOS: DarwinNotificationDetails(),
+    windows: WindowsNotificationDetails(
+      scenario: WindowsNotificationScenario.alarm,
+      actions: [WindowsAction(content: 'Parar', arguments: 'parar')],
+    ),
+  );
+
+  final _alarmas = AlarmasIos();
+
+  Future<void> _programarEn(String id, DateTime cuando, String titulo, String cuerpo, {bool alarma = false}) async {
     if (!_listo) return;
     if (!cuando.isAfter(Tiempo.ahoraUtc())) return;
+    // En iPhone (iOS 26+) la alarma la pone el sistema y suena aunque esté en silencio.
+    if (alarma && Platform.isIOS && await _alarmas.programar(id, cuando, titulo, cuerpo)) return;
     try {
       await _plugin.zonedSchedule(
         id: idNumerico(id),
         scheduledDate: tz.TZDateTime.from(cuando, Tiempo.madrid),
-        notificationDetails: _detalles,
+        notificationDetails: alarma ? _detallesAlarma : _detalles,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         title: titulo,
         body: cuerpo,
@@ -75,6 +90,7 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
   @override
   Future<void> cancelar(String id) async {
     if (!_listo) return;
+    if (Platform.isIOS) await _alarmas.cancelar(id);
     try {
       await _plugin.cancel(id: idNumerico(id));
     } catch (e) {
@@ -90,12 +106,13 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
       await cancelar(r.id);
       final c = r.dueAt;
       if (c == null || r.completedAt != null || r.deletedAt != null) return;
-      await _programarEn(r.id, c, r.title.isEmpty ? 'Recordatorio' : r.title, r.notes.isEmpty ? horaTexto(c) : r.notes);
+      await _programarEn(r.id, c, r.title.isEmpty ? 'Recordatorio' : r.title, r.notes.isEmpty ? horaTexto(c) : r.notes,
+          alarma: r.alarm);
     } else if (r is Event) {
       await cancelar(r.id);
       final c = proximoAvisoEvento(r, Tiempo.ahoraUtc());
       if (c == null) return;
-      await _programarEn(r.id, c, r.title.isEmpty ? 'Evento' : r.title, _cuerpoEvento(r, c));
+      await _programarEn(r.id, c, r.title.isEmpty ? 'Evento' : r.title, _cuerpoEvento(r, c), alarma: r.alarm);
     }
   }
 
@@ -122,10 +139,39 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
     try {
       await _plugin.cancelAllPendingNotifications();
     } catch (_) {}
+    if (Platform.isIOS) await _alarmas.cancelarTodas();
     for (final p in previstos.take(_maximo)) {
       await programar(p.$2);
     }
   }
+}
+
+/// Alarmas del sistema en iPhone (AlarmKit, iOS 26+), a través del código nativo de cada app.
+class AlarmasIos {
+  static const _canal = MethodChannel('misapps/alarmas');
+
+  Future<T?> _llamar<T>(String metodo, [Object? args]) async {
+    try {
+      return await _canal.invokeMethod<T>(metodo, args);
+    } catch (e) {
+      debugPrint('Alarmas: $metodo falló: $e');
+      return null;
+    }
+  }
+
+  /// true si la alarma quedó programada; false si no hay AlarmKit o no hay permiso.
+  Future<bool> programar(String id, DateTime cuando, String titulo, String cuerpo) async =>
+      await _llamar<bool>('programar', {
+        'id': id,
+        'fecha': cuando.millisecondsSinceEpoch,
+        'titulo': titulo,
+        'cuerpo': cuerpo,
+      }) ??
+      false;
+
+  Future<void> cancelar(String id) => _llamar<void>('cancelar', {'id': id});
+
+  Future<void> cancelarTodas() => _llamar<void>('cancelarTodas');
 }
 
 /// Instante del próximo aviso de un evento (considerando repeticiones).

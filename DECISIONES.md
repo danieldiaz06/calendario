@@ -19,3 +19,4 @@
 - Notas: los bloques de código usan la fuente monoespaciada del sistema (Consolas en Windows, Menlo en iPhone); en las capturas de los tests salen como cuadros porque allí solo se carga Inter.
 - Notas: la exportación en iPhone usa el menú Compartir (no hay "Guardar como" en iOS sin extensiones).
 - El marco común usa un `Scaffold` para poder mostrar avisos con "Deshacer" y encoger el contenido cuando sale el teclado.
+- Alarmas (a petición tuya): recordatorios con hora y eventos con aviso pueden "sonar como alarma". iPhone con iOS 26+: alarma del sistema (AlarmKit), suena aunque esté en silencio; con iOS anterior, notificación normal. Windows: notificación en modo alarma (se queda en pantalla y repite el sonido hasta pulsar "Parar"). El código nativo va dentro de AppDelegate.swift para no editar el proyecto de Xcode sin Mac.

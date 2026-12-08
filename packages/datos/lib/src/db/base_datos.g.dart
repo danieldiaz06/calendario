@@ -2029,6 +2029,19 @@ class $RemindersTable extends Reminders
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _alarmMeta = const VerificationMeta('alarm');
+  @override
+  late final GeneratedColumn<bool> alarm = GeneratedColumn<bool>(
+    'alarm',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("alarm" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2048,6 +2061,7 @@ class $RemindersTable extends Reminders
     repeat,
     completedAt,
     sortOrder,
+    alarm,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2172,6 +2186,12 @@ class $RemindersTable extends Reminders
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
       );
     }
+    if (data.containsKey('alarm')) {
+      context.handle(
+        _alarmMeta,
+        alarm.isAcceptableOrUnknown(data['alarm']!, _alarmMeta),
+      );
+    }
     return context;
   }
 
@@ -2249,6 +2269,10 @@ class $RemindersTable extends Reminders
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       )!,
+      alarm: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}alarm'],
+      )!,
     );
   }
 
@@ -2288,6 +2312,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
   final String repeat;
   final DateTime? completedAt;
   final int sortOrder;
+
+  /// Suena como alarma (iPhone: AlarmKit; Windows: notificación de alarma).
+  final bool alarm;
   const Reminder({
     required this.id,
     required this.createdAt,
@@ -2306,6 +2333,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     required this.repeat,
     this.completedAt,
     required this.sortOrder,
+    required this.alarm,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2341,6 +2369,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       map['completed_at'] = Variable<DateTime>(completedAt);
     }
     map['sort_order'] = Variable<int>(sortOrder);
+    map['alarm'] = Variable<bool>(alarm);
     return map;
   }
 
@@ -2377,6 +2406,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ? const Value.absent()
           : Value(completedAt),
       sortOrder: Value(sortOrder),
+      alarm: Value(alarm),
     );
   }
 
@@ -2403,6 +2433,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       repeat: serializer.fromJson<String>(json['repeat']),
       completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      alarm: serializer.fromJson<bool>(json['alarm']),
     );
   }
   @override
@@ -2426,6 +2457,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       'repeat': serializer.toJson<String>(repeat),
       'completedAt': serializer.toJson<DateTime?>(completedAt),
       'sortOrder': serializer.toJson<int>(sortOrder),
+      'alarm': serializer.toJson<bool>(alarm),
     };
   }
 
@@ -2447,6 +2479,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     String? repeat,
     Value<DateTime?> completedAt = const Value.absent(),
     int? sortOrder,
+    bool? alarm,
   }) => Reminder(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -2467,6 +2500,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     repeat: repeat ?? this.repeat,
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
     sortOrder: sortOrder ?? this.sortOrder,
+    alarm: alarm ?? this.alarm,
   );
   Reminder copyWithCompanion(RemindersCompanion data) {
     return Reminder(
@@ -2491,6 +2525,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ? data.completedAt.value
           : this.completedAt,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      alarm: data.alarm.present ? data.alarm.value : this.alarm,
     );
   }
 
@@ -2513,7 +2548,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ..write('dueAt: $dueAt, ')
           ..write('repeat: $repeat, ')
           ..write('completedAt: $completedAt, ')
-          ..write('sortOrder: $sortOrder')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('alarm: $alarm')
           ..write(')'))
         .toString();
   }
@@ -2537,6 +2573,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     repeat,
     completedAt,
     sortOrder,
+    alarm,
   );
   @override
   bool operator ==(Object other) =>
@@ -2558,7 +2595,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           other.dueAt == this.dueAt &&
           other.repeat == this.repeat &&
           other.completedAt == this.completedAt &&
-          other.sortOrder == this.sortOrder);
+          other.sortOrder == this.sortOrder &&
+          other.alarm == this.alarm);
 }
 
 class RemindersCompanion extends UpdateCompanion<Reminder> {
@@ -2579,6 +2617,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   final Value<String> repeat;
   final Value<DateTime?> completedAt;
   final Value<int> sortOrder;
+  final Value<bool> alarm;
   final Value<int> rowid;
   const RemindersCompanion({
     this.id = const Value.absent(),
@@ -2598,6 +2637,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.repeat = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.alarm = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RemindersCompanion.insert({
@@ -2618,6 +2658,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.repeat = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.alarm = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -2640,6 +2681,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Expression<String>? repeat,
     Expression<DateTime>? completedAt,
     Expression<int>? sortOrder,
+    Expression<bool>? alarm,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2660,6 +2702,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       if (repeat != null) 'repeat': repeat,
       if (completedAt != null) 'completed_at': completedAt,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (alarm != null) 'alarm': alarm,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2682,6 +2725,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Value<String>? repeat,
     Value<DateTime?>? completedAt,
     Value<int>? sortOrder,
+    Value<bool>? alarm,
     Value<int>? rowid,
   }) {
     return RemindersCompanion(
@@ -2702,6 +2746,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       repeat: repeat ?? this.repeat,
       completedAt: completedAt ?? this.completedAt,
       sortOrder: sortOrder ?? this.sortOrder,
+      alarm: alarm ?? this.alarm,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2760,6 +2805,9 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
+    if (alarm.present) {
+      map['alarm'] = Variable<bool>(alarm.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2786,6 +2834,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
           ..write('repeat: $repeat, ')
           ..write('completedAt: $completedAt, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('alarm: $alarm, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2991,6 +3040,19 @@ class $EventsTable extends Events with TableInfo<$EventsTable, Event> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _alarmMeta = const VerificationMeta('alarm');
+  @override
+  late final GeneratedColumn<bool> alarm = GeneratedColumn<bool>(
+    'alarm',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("alarm" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3011,6 +3073,7 @@ class $EventsTable extends Events with TableInfo<$EventsTable, Event> {
     endDate,
     repeat,
     alertMinutes,
+    alarm,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3141,6 +3204,12 @@ class $EventsTable extends Events with TableInfo<$EventsTable, Event> {
         ),
       );
     }
+    if (data.containsKey('alarm')) {
+      context.handle(
+        _alarmMeta,
+        alarm.isAcceptableOrUnknown(data['alarm']!, _alarmMeta),
+      );
+    }
     return context;
   }
 
@@ -3222,6 +3291,10 @@ class $EventsTable extends Events with TableInfo<$EventsTable, Event> {
         DriftSqlType.int,
         data['${effectivePrefix}alert_minutes'],
       ),
+      alarm: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}alarm'],
+      )!,
     );
   }
 
@@ -3258,6 +3331,7 @@ class Event extends DataClass implements Insertable<Event> {
   final String? endDate;
   final String repeat;
   final int? alertMinutes;
+  final bool alarm;
   const Event({
     required this.id,
     required this.createdAt,
@@ -3277,6 +3351,7 @@ class Event extends DataClass implements Insertable<Event> {
     this.endDate,
     required this.repeat,
     this.alertMinutes,
+    required this.alarm,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3313,6 +3388,7 @@ class Event extends DataClass implements Insertable<Event> {
     if (!nullToAbsent || alertMinutes != null) {
       map['alert_minutes'] = Variable<int>(alertMinutes);
     }
+    map['alarm'] = Variable<bool>(alarm);
     return map;
   }
 
@@ -3350,6 +3426,7 @@ class Event extends DataClass implements Insertable<Event> {
       alertMinutes: alertMinutes == null && nullToAbsent
           ? const Value.absent()
           : Value(alertMinutes),
+      alarm: Value(alarm),
     );
   }
 
@@ -3377,6 +3454,7 @@ class Event extends DataClass implements Insertable<Event> {
       endDate: serializer.fromJson<String?>(json['endDate']),
       repeat: serializer.fromJson<String>(json['repeat']),
       alertMinutes: serializer.fromJson<int?>(json['alertMinutes']),
+      alarm: serializer.fromJson<bool>(json['alarm']),
     );
   }
   @override
@@ -3401,6 +3479,7 @@ class Event extends DataClass implements Insertable<Event> {
       'endDate': serializer.toJson<String?>(endDate),
       'repeat': serializer.toJson<String>(repeat),
       'alertMinutes': serializer.toJson<int?>(alertMinutes),
+      'alarm': serializer.toJson<bool>(alarm),
     };
   }
 
@@ -3423,6 +3502,7 @@ class Event extends DataClass implements Insertable<Event> {
     Value<String?> endDate = const Value.absent(),
     String? repeat,
     Value<int?> alertMinutes = const Value.absent(),
+    bool? alarm,
   }) => Event(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -3444,6 +3524,7 @@ class Event extends DataClass implements Insertable<Event> {
     endDate: endDate.present ? endDate.value : this.endDate,
     repeat: repeat ?? this.repeat,
     alertMinutes: alertMinutes.present ? alertMinutes.value : this.alertMinutes,
+    alarm: alarm ?? this.alarm,
   );
   Event copyWithCompanion(EventsCompanion data) {
     return Event(
@@ -3469,6 +3550,7 @@ class Event extends DataClass implements Insertable<Event> {
       alertMinutes: data.alertMinutes.present
           ? data.alertMinutes.value
           : this.alertMinutes,
+      alarm: data.alarm.present ? data.alarm.value : this.alarm,
     );
   }
 
@@ -3492,7 +3574,8 @@ class Event extends DataClass implements Insertable<Event> {
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
           ..write('repeat: $repeat, ')
-          ..write('alertMinutes: $alertMinutes')
+          ..write('alertMinutes: $alertMinutes, ')
+          ..write('alarm: $alarm')
           ..write(')'))
         .toString();
   }
@@ -3517,6 +3600,7 @@ class Event extends DataClass implements Insertable<Event> {
     endDate,
     repeat,
     alertMinutes,
+    alarm,
   );
   @override
   bool operator ==(Object other) =>
@@ -3539,7 +3623,8 @@ class Event extends DataClass implements Insertable<Event> {
           other.startDate == this.startDate &&
           other.endDate == this.endDate &&
           other.repeat == this.repeat &&
-          other.alertMinutes == this.alertMinutes);
+          other.alertMinutes == this.alertMinutes &&
+          other.alarm == this.alarm);
 }
 
 class EventsCompanion extends UpdateCompanion<Event> {
@@ -3561,6 +3646,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
   final Value<String?> endDate;
   final Value<String> repeat;
   final Value<int?> alertMinutes;
+  final Value<bool> alarm;
   final Value<int> rowid;
   const EventsCompanion({
     this.id = const Value.absent(),
@@ -3581,6 +3667,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
     this.endDate = const Value.absent(),
     this.repeat = const Value.absent(),
     this.alertMinutes = const Value.absent(),
+    this.alarm = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   EventsCompanion.insert({
@@ -3602,6 +3689,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
     this.endDate = const Value.absent(),
     this.repeat = const Value.absent(),
     this.alertMinutes = const Value.absent(),
+    this.alarm = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -3625,6 +3713,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
     Expression<String>? endDate,
     Expression<String>? repeat,
     Expression<int>? alertMinutes,
+    Expression<bool>? alarm,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3646,6 +3735,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
       if (endDate != null) 'end_date': endDate,
       if (repeat != null) 'repeat': repeat,
       if (alertMinutes != null) 'alert_minutes': alertMinutes,
+      if (alarm != null) 'alarm': alarm,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3669,6 +3759,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
     Value<String?>? endDate,
     Value<String>? repeat,
     Value<int?>? alertMinutes,
+    Value<bool>? alarm,
     Value<int>? rowid,
   }) {
     return EventsCompanion(
@@ -3690,6 +3781,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
       endDate: endDate ?? this.endDate,
       repeat: repeat ?? this.repeat,
       alertMinutes: alertMinutes ?? this.alertMinutes,
+      alarm: alarm ?? this.alarm,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3751,6 +3843,9 @@ class EventsCompanion extends UpdateCompanion<Event> {
     if (alertMinutes.present) {
       map['alert_minutes'] = Variable<int>(alertMinutes.value);
     }
+    if (alarm.present) {
+      map['alarm'] = Variable<bool>(alarm.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3778,6 +3873,7 @@ class EventsCompanion extends UpdateCompanion<Event> {
           ..write('endDate: $endDate, ')
           ..write('repeat: $repeat, ')
           ..write('alertMinutes: $alertMinutes, ')
+          ..write('alarm: $alarm, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4946,6 +5042,7 @@ typedef $$RemindersTableCreateCompanionBuilder =
       Value<String> repeat,
       Value<DateTime?> completedAt,
       Value<int> sortOrder,
+      Value<bool> alarm,
       Value<int> rowid,
     });
 typedef $$RemindersTableUpdateCompanionBuilder =
@@ -4967,6 +5064,7 @@ typedef $$RemindersTableUpdateCompanionBuilder =
       Value<String> repeat,
       Value<DateTime?> completedAt,
       Value<int> sortOrder,
+      Value<bool> alarm,
       Value<int> rowid,
     });
 
@@ -5061,6 +5159,11 @@ class $$RemindersTableFilterComposer
 
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get alarm => $composableBuilder(
+    column: $table.alarm,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5158,6 +5261,11 @@ class $$RemindersTableOrderingComposer
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get alarm => $composableBuilder(
+    column: $table.alarm,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RemindersTableAnnotationComposer
@@ -5223,6 +5331,9 @@ class $$RemindersTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<bool> get alarm =>
+      $composableBuilder(column: $table.alarm, builder: (column) => column);
 }
 
 class $$RemindersTableTableManager
@@ -5270,6 +5381,7 @@ class $$RemindersTableTableManager
                 Value<String> repeat = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<bool> alarm = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RemindersCompanion(
                 id: id,
@@ -5289,6 +5401,7 @@ class $$RemindersTableTableManager
                 repeat: repeat,
                 completedAt: completedAt,
                 sortOrder: sortOrder,
+                alarm: alarm,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5310,6 +5423,7 @@ class $$RemindersTableTableManager
                 Value<String> repeat = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<bool> alarm = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RemindersCompanion.insert(
                 id: id,
@@ -5329,6 +5443,7 @@ class $$RemindersTableTableManager
                 repeat: repeat,
                 completedAt: completedAt,
                 sortOrder: sortOrder,
+                alarm: alarm,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5382,6 +5497,7 @@ typedef $$EventsTableCreateCompanionBuilder =
       Value<String?> endDate,
       Value<String> repeat,
       Value<int?> alertMinutes,
+      Value<bool> alarm,
       Value<int> rowid,
     });
 typedef $$EventsTableUpdateCompanionBuilder =
@@ -5404,6 +5520,7 @@ typedef $$EventsTableUpdateCompanionBuilder =
       Value<String?> endDate,
       Value<String> repeat,
       Value<int?> alertMinutes,
+      Value<bool> alarm,
       Value<int> rowid,
     });
 
@@ -5502,6 +5619,11 @@ class $$EventsTableFilterComposer extends Composer<_$BaseDatos, $EventsTable> {
 
   ColumnFilters<int> get alertMinutes => $composableBuilder(
     column: $table.alertMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get alarm => $composableBuilder(
+    column: $table.alarm,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5604,6 +5726,11 @@ class $$EventsTableOrderingComposer
     column: $table.alertMinutes,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get alarm => $composableBuilder(
+    column: $table.alarm,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$EventsTableAnnotationComposer
@@ -5672,6 +5799,9 @@ class $$EventsTableAnnotationComposer
     column: $table.alertMinutes,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get alarm =>
+      $composableBuilder(column: $table.alarm, builder: (column) => column);
 }
 
 class $$EventsTableTableManager
@@ -5720,6 +5850,7 @@ class $$EventsTableTableManager
                 Value<String?> endDate = const Value.absent(),
                 Value<String> repeat = const Value.absent(),
                 Value<int?> alertMinutes = const Value.absent(),
+                Value<bool> alarm = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EventsCompanion(
                 id: id,
@@ -5740,6 +5871,7 @@ class $$EventsTableTableManager
                 endDate: endDate,
                 repeat: repeat,
                 alertMinutes: alertMinutes,
+                alarm: alarm,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5762,6 +5894,7 @@ class $$EventsTableTableManager
                 Value<String?> endDate = const Value.absent(),
                 Value<String> repeat = const Value.absent(),
                 Value<int?> alertMinutes = const Value.absent(),
+                Value<bool> alarm = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EventsCompanion.insert(
                 id: id,
@@ -5782,6 +5915,7 @@ class $$EventsTableTableManager
                 endDate: endDate,
                 repeat: repeat,
                 alertMinutes: alertMinutes,
+                alarm: alarm,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -58,6 +58,9 @@ class Reminders extends Table with Sincronizable {
   TextColumn get repeat => text().withDefault(const Constant('none'))();
   DateTimeColumn get completedAt => dateTime().nullable()();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  /// Suena como alarma (iPhone: AlarmKit; Windows: notificación de alarma).
+  BoolColumn get alarm => boolean().withDefault(const Constant(false))();
 }
 
 class Events extends Table with Sincronizable {
@@ -72,6 +75,7 @@ class Events extends Table with Sincronizable {
   TextColumn get endDate => text().nullable()();
   TextColumn get repeat => text().withDefault(const Constant('none'))();
   IntColumn get alertMinutes => integer().nullable()();
+  BoolColumn get alarm => boolean().withDefault(const Constant(false))();
 }
 
 /// Cursor de descarga por tabla.
@@ -88,7 +92,7 @@ class BaseDatos extends _$BaseDatos {
   BaseDatos(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -98,6 +102,12 @@ class BaseDatos extends _$BaseDatos {
           await customStatement('CREATE INDEX IF NOT EXISTS reminders_dirty ON reminders (dirty)');
           await customStatement('CREATE INDEX IF NOT EXISTS events_dirty ON events (dirty)');
           await customStatement('CREATE INDEX IF NOT EXISTS reminders_due ON reminders (due_date, due_at)');
+        },
+        onUpgrade: (m, desde, hasta) async {
+          if (desde < 2) {
+            await m.addColumn(reminders, reminders.alarm);
+            await m.addColumn(events, events.alarm);
+          }
         },
       );
 

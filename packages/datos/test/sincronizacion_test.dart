@@ -40,6 +40,49 @@ void main() {
       await dbB.close();
     });
 
+    test('la marca de alarma se sincroniza en recordatorios y eventos', () async {
+      final servidor = RemotoMemoria();
+      final dbA = memoria(), dbB = memoria();
+      final a = MotorSync(dbA, servidor, tablasCalendario);
+      final b = MotorSync(dbB, servidor.otroDispositivo(), tablasCalendario);
+      final r = await RepoRecordatorios(dbA).crear(titulo: 'Pastilla', fecha: Fecha(2026, 12, 9), hora: 8, alarma: true);
+      final e = await RepoEventos(dbA).crear(
+          titulo: 'Vuelo', todoElDia: false,
+          inicio: DateTime.utc(2026, 12, 10, 9), fin: DateTime.utc(2026, 12, 10, 11), avisoMinutos: 60, alarma: true);
+      await a.sincronizar();
+      expect(servidor.datos['reminders']![r]!['alarm'], isTrue);
+      expect(servidor.datos['events']![e]!['alarm'], isTrue);
+      await b.sincronizar();
+      expect((await RepoRecordatorios(dbB).obtener(r))!.alarm, isTrue);
+      expect((await RepoEventos(dbB).obtener(e))!.alarm, isTrue);
+
+      final ev = (await RepoEventos(dbB).obtener(e))!;
+      await RepoEventos(dbB).editar(e,
+          titulo: ev.title, todoElDia: false, inicio: ev.startAt, fin: ev.endAt, lugar: '', notas: '',
+          color: ev.color, repeticion: Repeticion.ninguna, avisoMinutos: 60, alarma: false);
+      await b.sincronizar();
+      await a.sincronizar();
+      expect((await RepoEventos(dbA).obtener(e))!.alarm, isFalse);
+      await dbA.close();
+      await dbB.close();
+    });
+
+    test('una base de datos de la versión 1 se actualiza sin perder datos', () async {
+      final f = File('${Directory.systemTemp.createTempSync('v1').path}/v1.sqlite');
+      final db1 = BaseDatos(NativeDatabase(f));
+      final id = await RepoRecordatorios(db1).crear(titulo: 'Antiguo');
+      // Simula el esquema anterior: sin la columna alarm y con user_version 1.
+      await db1.customStatement('ALTER TABLE reminders DROP COLUMN alarm');
+      await db1.customStatement('ALTER TABLE events DROP COLUMN alarm');
+      await db1.customStatement('PRAGMA user_version = 1');
+      await db1.close();
+      final db2 = BaseDatos(NativeDatabase(f));
+      final r = await RepoRecordatorios(db2).obtener(id);
+      expect(r!.title, 'Antiguo');
+      expect(r.alarm, isFalse);
+      await db2.close();
+    });
+
     test('updated_at lo asigna el servidor', () async {
       final servidor = RemotoMemoria();
       final db = memoria();

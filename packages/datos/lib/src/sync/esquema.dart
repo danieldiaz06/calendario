@@ -53,6 +53,7 @@ const especReminders = EspecTabla('reminders', {
   'repeat': TipoCol.texto,
   'completed_at': TipoCol.instante,
   'sort_order': TipoCol.entero,
+  'alarm': TipoCol.booleano,
 });
 
 const especEvents = EspecTabla('events', {
@@ -68,6 +69,7 @@ const especEvents = EspecTabla('events', {
   'end_date': TipoCol.fecha,
   'repeat': TipoCol.texto,
   'alert_minutes': TipoCol.entero,
+  'alarm': TipoCol.booleano,
 });
 
 /// Tablas que usa cada app.

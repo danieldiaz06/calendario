@@ -246,6 +246,7 @@ class RepoRecordatorios extends RepoBase {
     Repeticion repeticion = Repeticion.ninguna,
     int prioridad = 0,
     String notas = '',
+    bool alarma = false,
   }) async {
     final id = nuevoId();
     final n = await db.reminders.count().getSingle();
@@ -256,6 +257,7 @@ class RepoRecordatorios extends RepoBase {
           parentId: Value(padre),
           notes: Value(notas),
           priority: Value(prioridad),
+          alarm: Value(alarma),
           dueDate: Value(fecha != null && hora == null ? fecha.iso : null),
           dueAt: Value(fecha != null && hora != null ? fecha.aLas(hora, minuto ?? 0) : null),
           repeat: Value(repeticion.codigo),
@@ -279,8 +281,10 @@ class RepoRecordatorios extends RepoBase {
     required int? minuto,
     required Repeticion repeticion,
     required int prioridad,
+    bool? alarma,
   }) async {
     await _tocar(db.reminders, id, {
+      if (alarma != null) 'alarm': (alarma),
       'title': (titulo),
       'notes': (notas),
       'list_id': (lista),
@@ -459,6 +463,7 @@ class RepoEventos extends RepoBase {
     int color = 1,
     Repeticion repeticion = Repeticion.ninguna,
     int? avisoMinutos,
+    bool alarma = false,
   }) async {
     final id = nuevoId();
     await db.into(db.events).insert(EventsCompanion.insert(
@@ -474,6 +479,7 @@ class RepoEventos extends RepoBase {
           endDate: Value(todoElDia ? (fechaFin ?? fechaInicio)!.iso : null),
           repeat: Value(repeticion.codigo),
           alertMinutes: Value(avisoMinutos),
+          alarm: Value(alarma),
           createdAt: _ahora,
           updatedAt: _ahora,
           dirty: const Value(true),
@@ -496,8 +502,10 @@ class RepoEventos extends RepoBase {
     required int color,
     required Repeticion repeticion,
     required int? avisoMinutos,
+    bool? alarma,
   }) async {
     await _tocar(db.events, id, {
+      if (alarma != null) 'alarm': (alarma),
       'title': (titulo),
       'location': (lugar),
       'notes': (notas),

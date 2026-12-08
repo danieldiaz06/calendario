@@ -163,7 +163,7 @@ void main() {
         id: 'x', createdAt: DateTime.utc(2026), updatedAt: DateTime.utc(2026), dirty: false, rev: 0,
         title: 'Café', location: '', notes: '', color: 0, allDay: false,
         startAt: DateTime.utc(2026, 12, 7, 9), endAt: DateTime.utc(2026, 12, 7, 10),
-        repeat: 'daily', alertMinutes: 15,
+        repeat: 'daily', alertMinutes: 15, alarm: false,
       );
       expect(proximoAvisoEvento(e, DateTime.utc(2026, 12, 7, 12)), DateTime.utc(2026, 12, 8, 8, 45));
       expect(proximoAvisoEvento(e.copyWith(repeat: 'none'), DateTime.utc(2026, 12, 7, 12)), isNull);

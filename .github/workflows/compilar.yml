@@ -100,6 +100,11 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      - name: Xcode con el SDK de iOS 26 (AlarmKit)
+        run: |
+          x="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)"
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
       - run: flutter pub get
       - name: Compilar sin firma
         working-directory: apps/${{ matrix.app }}
@@ -107,6 +112,9 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: flutter build ios --release --no-codesign --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+      - name: Comprobar AlarmKit
+        if: matrix.app != 'notas'
+        run: otool -L "apps/${{ matrix.app }}/build/ios/iphoneos/Runner.app/Runner" | grep -q AlarmKit
       - name: Empaquetar .ipa
         run: |
           nombre="$(echo ${{ matrix.app }} | awk '{print toupper(substr($0,1,1)) substr($0,2)}')"

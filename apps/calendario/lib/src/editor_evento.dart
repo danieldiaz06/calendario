@@ -38,6 +38,7 @@ class _EditorEventoState extends ConsumerState<EditorEvento> {
   late int _mFin;
   late Repeticion _rep;
   late int? _aviso;
+  bool _alarma = false;
   late int _color;
   bool _borrado = false;
   bool _guardado = false;
@@ -76,6 +77,7 @@ class _EditorEventoState extends ConsumerState<EditorEvento> {
       }
       _rep = Repeticion.de(ev.repeat);
       _aviso = ev.alertMinutes;
+      _alarma = ev.alarm;
       _color = ev.color;
     }
   }
@@ -95,6 +97,7 @@ class _EditorEventoState extends ConsumerState<EditorEvento> {
             : (_inicio != ev.startAt || _fin != ev.endAt)) ||
         _rep.codigo != ev.repeat ||
         _aviso != ev.alertMinutes ||
+        (_aviso != null && _alarma) != ev.alarm ||
         _color != ev.color;
   }
 
@@ -116,6 +119,7 @@ class _EditorEventoState extends ConsumerState<EditorEvento> {
         color: _color,
         repeticion: _rep,
         avisoMinutos: _aviso,
+        alarma: _aviso != null && _alarma,
       );
     } else if (_cambiado) {
       await _repo.editar(
@@ -131,6 +135,7 @@ class _EditorEventoState extends ConsumerState<EditorEvento> {
         color: _color,
         repeticion: _rep,
         avisoMinutos: _aviso,
+        alarma: _aviso != null && _alarma,
       );
     }
   }
@@ -324,6 +329,23 @@ class _EditorEventoState extends ConsumerState<EditorEvento> {
                 onChanged: (v) => setState(() => _aviso = v),
               ),
             ),
+            fila(
+              LucideIcons.alarmClock,
+              'Sonar como alarma',
+              Switch(
+                value: _aviso != null && _alarma,
+                onChanged: (v) => setState(() {
+                  _alarma = v;
+                  if (v && _aviso == null) _aviso = 0;
+                }),
+              ),
+            ),
+            if (_aviso != null && _alarma)
+              Padding(
+                padding: const EdgeInsets.only(left: 32, bottom: Esp.x1),
+                child: Text('El aviso sonará como una alarma del reloj, aunque el iPhone esté en silencio.',
+                    style: Tipo.secundario.copyWith(color: p.secundario)),
+              ),
             if (_todoElDia && _aviso != null)
               Padding(
                 padding: const EdgeInsets.only(left: 32, bottom: Esp.x1),

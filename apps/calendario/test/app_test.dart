@@ -51,7 +51,7 @@ void main() {
   test('reparto de eventos solapados en columnas', () {
     final hoy = Tiempo.hoy();
     Event ev(String id, int h1, int m1, int h2, int m2) => Event(
-        id: id, title: id, location: '', notes: '', color: 0, allDay: false, repeat: 'none',
+        id: id, title: id, location: '', notes: '', color: 0, allDay: false, repeat: 'none', alarm: false,
         startAt: hoy.aLas(h1, m1), endAt: hoy.aLas(h2, m2),
         createdAt: DateTime.utc(2026), updatedAt: DateTime.utc(2026), dirty: false, rev: 0);
     final ocs = RepoEventos.expandir([ev('a', 14, 0, 15, 30), ev('b', 14, 30, 15, 0), ev('c', 16, 0, 17, 0)], hoy, hoy);
@@ -109,11 +109,18 @@ void main() {
     await asentar(tester);
     await tester.enterText(find.widgetWithText(TextField, 'Nuevo evento'), 'Cena');
     await tester.enterText(find.widgetWithText(TextField, 'Lugar'), 'Casa de Luis');
+    final alarma = find.descendant(
+        of: find.ancestor(of: find.text('Sonar como alarma'), matching: find.byType(Row)).first,
+        matching: find.byType(Switch));
+    await tester.ensureVisible(alarma);
+    await tester.tap(alarma);
+    await tester.pump();
     await tester.tap(find.text('Añadir'));
     await asentar(tester);
     final e = await evento(tester, n, 'Cena');
     expect(e.location, 'Casa de Luis');
     expect(e.alertMinutes, 10);
+    expect(e.alarm, isTrue);
     expect(find.text('Cena'), findsWidgets);
   });
 
