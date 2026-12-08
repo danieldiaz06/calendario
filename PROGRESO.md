@@ -65,4 +65,4 @@
 - Función Edge «asistente» desplegada en Supabase (sin verificación JWT: se autentica con el token de la URL) y migración `asistente` aplicada.
 - Verificado: pruebas Deno (11), pruebas SQL de permisos, prueba de punta a punta en CI, panel de la app (2 pruebas) y llamadas de solo lectura contra el proyecto real con un enlace temporal (ya desactivado).
 - Aviso de Supabase esperado: las funciones `asistente_crear_enlace` y `asistente_revocar` son SECURITY DEFINER ejecutables por usuarios con sesión; es intencionado (comprueban auth.uid()).
-
+- 2026-12-08 · Calendarios como en Apple: crear (Universidad, OJE, Entrenos…), color, editar, eliminar (con sus eventos), mostrar/ocultar por dispositivo y elegir calendario en cada evento. Sincronizados con Supabase (migración aplicada). Conector de IA: `ver_calendarios`, `crear_calendario` y parámetro `calendario` en crear/editar evento; desplegado (v3) y comprobado contra el proyecto real con un enlace temporal ya desactivado. Pruebas: datos 46, app 56, Deno 12.
