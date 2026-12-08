@@ -10,5 +10,8 @@
 - Desarrollar y probar las apps de iPhone con Flutter + GitHub Actions + Sideloadly. xtool solo compila apps Swift; queda como opción para instalar el .ipa o para futuras apps solo de iPhone.
 - Los recordatorios creados sin lista van a la primera lista; en Hoy y Programados, sin fecha se crean para hoy (si no, desaparecerían de la vista).
 - El detalle de un recordatorio se guarda al cerrar el panel (no en cada tecla) para no generar una versión por letra.
-- Capturas y tests de pantalla con datos de ejemplo y reloj fijo (lunes 8-12-2026 10:00); las imágenes solo se regeneran con CAPTURAS=1 porque dependen de la fuente.
+- Capturas y tests de pantalla con datos de ejemplo y reloj fijo (martes 8-12-2026 10:00); las imágenes solo se regeneran con CAPTURAS=1 porque dependen de la fuente.
 - Iconos dibujados con código (sin recursos de terceros). No se usa `ASSETCATALOG...=AppIcon` que mete flutter_launcher_icons por error.
+- Calendario: mover o estirar un evento que se repite cambia toda la serie (no hay excepciones por ocurrencia, la opción más simple).
+- Calendario: con ratón se arrastra directamente; con el dedo hay que mantener pulsado (si no, no se podría desplazar la rejilla).
+- Calendario: los avisos de recordatorios solo los programa la app Recordatorios, para no duplicar notificaciones.

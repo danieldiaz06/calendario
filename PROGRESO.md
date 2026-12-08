@@ -11,7 +11,7 @@
 - [x] Repo en GitHub "mis-apps" + primer workflow en verde (run 48075003940: 3 ZIP + 3 .ipa).
 - [x] Proyecto Supabase "mis-apps" (eu-west-3, plan gratuito) + migración + secrets en GitHub. Asesor de seguridad sin avisos.
 
-## Bloque 2 · Recordatorios (hecho, pendiente de CI)
+## Bloque 2 · Recordatorios (hecho, CI en verde: run 48081207050)
 - [x] Barra lateral: Buscar, Hoy, Programados, Todos, Completados (con contadores) y listas con color (crear, editar, eliminar).
 - [x] Alta rápida con vista previa ("comprar pan mañana 18:00", "cada lunes", "!!").
 - [x] Filas con casilla, prioridad, fecha (en rojo si vence), repetición, lista y subtareas.
@@ -21,6 +21,15 @@
 - [x] 7 tests de widgets (alta rápida, completar, detalle, 390/1440 claro/oscuro sin desbordes).
 - [x] Capturas revisadas en `apps/recordatorios/test/capturas` (se regeneran con `CAPTURAS=1 flutter test --update-goldens`).
 - [x] Iconos propios de las tres apps (`packages/pruebas/test/iconos_test.dart`).
-## Bloque 3 · Calendario (en curso)
-## Bloque 4 · Notas (pendiente)
+## Bloque 3 · Calendario (hecho, pendiente de CI)
+- [x] Vistas Mes, Semana y Día; la semana empieza en lunes. Navegación anterior/hoy/siguiente.
+- [x] Barra lateral con mes pequeño (puntos en días con algo) y agenda del día elegido.
+- [x] Eventos con color, lugar, notas, todo el día, repetición y aviso (panel de creación/edición).
+- [x] Arrastrar para mover (ratón: directo; dedo: mantener pulsado) y estirar por abajo para cambiar la duración; en Mes, arrastrar a otro día.
+- [x] Eventos solapados en columnas; línea de la hora actual.
+- [x] Recordatorios con fecha en las tres vistas, con casilla para completarlos; también se pueden arrastrar a otro día en Mes.
+- [x] Búsqueda de eventos (Ctrl+F), Ctrl+N nuevo evento, Esc cerrar.
+- [x] 11 tests (reparto en columnas, completar, arrastrar, estirar, crear, mover en mes, 390/1440 claro/oscuro).
+- [x] Capturas revisadas en `apps/calendario/test/capturas`.
+## Bloque 4 · Notas (en curso)
 ## Bloque 5 · Repaso final (pendiente)

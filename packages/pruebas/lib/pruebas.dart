@@ -12,7 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Lunes 8 de diciembre de 2026, 10:00 en Madrid.
+/// Martes 8 de diciembre de 2026, 10:00 en Madrid.
 final ahoraPrueba = DateTime.utc(2026, 12, 8, 9);
 
 /// Las capturas solo se generan con CAPTURAS=1 (dependen de la fuente del sistema).
