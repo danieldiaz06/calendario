@@ -31,7 +31,7 @@
 - [x] Búsqueda de eventos (Ctrl+F), Ctrl+N nuevo evento, Esc cerrar.
 - [x] 11 tests (reparto en columnas, completar, arrastrar, estirar, crear, mover en mes, 390/1440 claro/oscuro).
 - [x] Capturas revisadas en `apps/calendario/test/capturas`.
-## Bloque 4 · Notas (hecho, pendiente de CI)
+## Bloque 4 · Notas (hecho, CI en verde: run 48085140699)
 - [x] Carpetas (crear, renombrar, eliminar), "Todas las notas" con contadores, fijar notas arriba.
 - [x] Papelera de 30 días con aviso de cuántos quedan, recuperar, eliminar definitivamente y vaciar.
 - [x] Búsqueda por título y texto (Ctrl+F).
