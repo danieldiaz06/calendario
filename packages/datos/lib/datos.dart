@@ -11,5 +11,6 @@ export 'src/repos/repositorios.dart';
 export 'src/sync/esquema.dart';
 export 'src/sync/motor_sync.dart';
 export 'src/sync/remoto.dart';
+export 'src/ui/asistente.dart';
 export 'src/ui/pie_sesion.dart';
 export 'src/ui/lanzar.dart';

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../nucleo.dart';
 import '../sync/motor_sync.dart';
+import 'asistente.dart';
 
 /// Muestra el login si hace falta; si no, la app. Sincroniza al volver a primer plano.
 class PuertaSesion extends ConsumerStatefulWidget {
@@ -87,6 +88,13 @@ class PieSesion extends ConsumerWidget {
             ),
           ),
           if (!n.modoLocal && n.usuario != null) ...[
+            BotonIcono(
+              key: const ValueKey('conectar-ia'),
+              icono: LucideIcons.bot,
+              ayuda: 'Conectar una IA',
+              color: p.secundario,
+              onPressed: () => abrirAsistente(context, ServicioAsistente.de(n)),
+            ),
             BotonIcono(
               icono: LucideIcons.refreshCw,
               ayuda: 'Sincronizar ahora',
