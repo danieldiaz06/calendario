@@ -33,6 +33,7 @@ class ServicioAsistente {
             .from('ai_tokens')
             .select('id,name,created_at,last_used_at')
             .isFilter('revoked_at', null)
+            .eq('alcance', 'ia')
             .order('created_at');
         return [
           for (final f in filas)
@@ -225,6 +226,115 @@ class _PanelAsistenteState extends State<PanelAsistente> {
                 onPressed: () => _quitar(e),
               ),
             ),
+      ]),
+    );
+  }
+}
+
+/// Crea el enlace del widget del iPhone (solo lectura; desactiva el anterior) y devuelve su URL.
+Future<String> crearEnlaceWidget(Nucleo n) async {
+  final token = await n.cliente!.rpc<String>('widget_crear_enlace');
+  return '${Config.supabaseUrl}/functions/v1/asistente/$token';
+}
+
+Future<void> abrirWidgetIphone(BuildContext context, Future<String> Function() crear) =>
+    mostrarPanel<void>(context, ancho: 520, builder: (_) => PanelWidgetIphone(crear: crear));
+
+/// El widget pide sus datos por internet con este enlace, así funciona aunque la carpeta
+/// compartida con la app (App Group) no esté activa en la instalación con Sideloadly.
+class PanelWidgetIphone extends StatefulWidget {
+  const PanelWidgetIphone({super.key, required this.crear});
+
+  final Future<String> Function() crear;
+
+  @override
+  State<PanelWidgetIphone> createState() => _PanelWidgetIphoneState();
+}
+
+class _PanelWidgetIphoneState extends State<PanelWidgetIphone> {
+  String? _enlace;
+  String? _error;
+  bool _ocupado = false;
+
+  Future<void> _crear() async {
+    setState(() {
+      _ocupado = true;
+      _error = null;
+    });
+    try {
+      final url = await widget.crear();
+      await Clipboard.setData(ClipboardData(text: url));
+      if (mounted) setState(() => _enlace = url);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'No se pudo crear el enlace. Revisa la conexión.');
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+  }
+
+  Future<void> _copiar() async {
+    await Clipboard.setData(ClipboardData(text: _enlace!));
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Enlace copiado')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final paso = Tipo.texto.copyWith(color: p.texto);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(Esp.x5),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          const Expanded(child: Text('Widget del iPhone', style: Tipo.seccion)),
+          BotonIcono(icono: LucideIcons.x, ayuda: 'Cerrar', onPressed: () => Navigator.of(context).pop()),
+        ]),
+        const SizedBox(height: Esp.x2),
+        Text(
+          'Para que el widget muestre tu agenda, dale este enlace una vez. Con él lee tus eventos y '
+          'recordatorios por internet (solo puede verlos, no cambiarlos) y se actualiza solo.',
+          style: Tipo.texto.copyWith(color: p.secundario),
+        ),
+        const SizedBox(height: Esp.x4),
+        if (_enlace == null)
+          FilledButton.icon(
+            key: const ValueKey('crear-enlace-widget'),
+            onPressed: _ocupado ? null : _crear,
+            icon: const Icon(LucideIcons.link, size: 16),
+            label: const Text('Crear y copiar el enlace'),
+          )
+        else ...[
+          Container(
+            key: const ValueKey('enlace-widget'),
+            padding: const EdgeInsets.all(Esp.x3),
+            decoration: BoxDecoration(
+              color: p.lateral,
+              borderRadius: BorderRadius.circular(radio),
+              border: Border.all(color: p.linea),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Enlace copiado. Ahora:', style: paso.copyWith(fontWeight: FontWeight.w600)),
+              const SizedBox(height: Esp.x2),
+              Text('1. Ve a la pantalla de inicio y mantén pulsado el widget de Agenda.', style: paso),
+              Text('2. Toca «Editar widget».', style: paso),
+              Text('3. Toca «Enlace», pega y sal.', style: paso),
+              const SizedBox(height: Esp.x3),
+              TextButton.icon(
+                onPressed: _copiar,
+                icon: const Icon(LucideIcons.copy, size: 16),
+                label: const Text('Copiar otra vez'),
+              ),
+              Text(
+                'Si creas otro enlace, el anterior deja de funcionar.',
+                style: Tipo.secundario.copyWith(color: p.secundario),
+              ),
+            ]),
+          ),
+        ],
+        if (_error != null) ...[
+          const SizedBox(height: Esp.x3),
+          Text(_error!, style: Tipo.secundario.copyWith(color: rojo)),
+        ],
       ]),
     );
   }

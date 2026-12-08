@@ -88,6 +88,14 @@ class PieSesion extends ConsumerWidget {
             ),
           ),
           if (!n.modoLocal && n.usuario != null) ...[
+            if (Theme.of(context).platform == TargetPlatform.iOS)
+              BotonIcono(
+                key: const ValueKey('widget-iphone'),
+                icono: LucideIcons.layoutGrid,
+                ayuda: 'Widget del iPhone',
+                color: p.secundario,
+                onPressed: () => abrirWidgetIphone(context, () => crearEnlaceWidget(n)),
+              ),
             BotonIcono(
               key: const ValueKey('conectar-ia'),
               icono: LucideIcons.bot,
