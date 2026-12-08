@@ -61,6 +61,9 @@ class Reminders extends Table with Sincronizable {
 
   /// Suena como alarma (iPhone: AlarmKit; Windows: notificación de alarma).
   BoolColumn get alarm => boolean().withDefault(const Constant(false))();
+
+  /// En la papelera desde (se puede recuperar 30 días).
+  DateTimeColumn get trashedAt => dateTime().nullable()();
 }
 
 class Calendars extends Table with Sincronizable {
@@ -84,6 +87,15 @@ class Events extends Table with Sincronizable {
   TextColumn get repeat => text().withDefault(const Constant('none'))();
   IntColumn get alertMinutes => integer().nullable()();
   BoolColumn get alarm => boolean().withDefault(const Constant(false))();
+
+  /// Días quitados de la serie ('yyyy-MM-dd' separados por comas): «eliminar solo este».
+  TextColumn get excludedDates => text().withDefault(const Constant(''))();
+
+  /// Último día en que empieza una repetición ('yyyy-MM-dd'); null = sin fin.
+  TextColumn get repeatUntil => text().nullable()();
+
+  /// En la papelera desde (se puede recuperar 30 días).
+  DateTimeColumn get trashedAt => dateTime().nullable()();
 }
 
 /// Cursor de descarga por tabla.
@@ -100,7 +112,7 @@ class BaseDatos extends _$BaseDatos {
   BaseDatos(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -119,6 +131,12 @@ class BaseDatos extends _$BaseDatos {
           if (desde < 3) {
             await m.createTable(calendars);
             await m.addColumn(events, events.calendarId);
+          }
+          if (desde < 4) {
+            await m.addColumn(reminders, reminders.trashedAt);
+            await m.addColumn(events, events.excludedDates);
+            await m.addColumn(events, events.repeatUntil);
+            await m.addColumn(events, events.trashedAt);
           }
         },
       );

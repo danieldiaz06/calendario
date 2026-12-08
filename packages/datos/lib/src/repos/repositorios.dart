@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../db/base_datos.dart';
+import '../logica/festivos.dart';
 import '../logica/repeticion.dart';
 import '../logica/tiempo.dart';
 
@@ -202,7 +203,7 @@ class RepoRecordatorios extends RepoBase {
       .watch();
 
   Stream<List<Reminder>> todos() => (db.select(db.reminders)
-        ..where((r) => r.deletedAt.isNull())
+        ..where((r) => r.deletedAt.isNull() & r.trashedAt.isNull())
         ..orderBy([(r) => OrderingTerm.asc(r.sortOrder), (r) => OrderingTerm.asc(r.createdAt)]))
       .watch();
 
@@ -339,37 +340,75 @@ class RepoRecordatorios extends RepoBase {
     await _reprogramar(id);
   }
 
+  /// Manda el recordatorio y sus subtareas a la papelera (se recuperan durante 30 días).
   Future<void> borrar(String id) async {
-    final hijos = await (db.select(db.reminders)..where((x) => x.parentId.equals(id) & x.deletedAt.isNull())).get();
+    final hijos = await (db.select(db.reminders)
+          ..where((x) => x.parentId.equals(id) & x.deletedAt.isNull() & x.trashedAt.isNull()))
+        .get();
+    final t = _ahora;
     for (final h in hijos) {
-      await _tocar(db.reminders, h.id, {'deleted_at': (_ahora)});
+      await _tocar(db.reminders, h.id, {'trashed_at': t});
       await avisos?.cancelar(h.id);
     }
-    await _tocar(db.reminders, id, {'deleted_at': (_ahora)});
+    await _tocar(db.reminders, id, {'trashed_at': t});
     await avisos?.cancelar(id);
   }
 
-  /// Deshace [borrar]: recupera el recordatorio y las subtareas que se borraron con él.
+  /// Saca de la papelera el recordatorio y las subtareas que se borraron con él.
+  /// Si su lista ya no existe, queda sin lista.
   Future<void> restaurar(String id) async {
     final r = await obtener(id);
-    final cuando = r?.deletedAt;
+    final cuando = r?.trashedAt;
     if (r == null || cuando == null) return;
     final hijos = await (db.select(db.reminders)
-          ..where((x) => x.parentId.equals(id) & x.deletedAt.isBiggerOrEqualValue(cuando.subtract(const Duration(seconds: 5)))))
+          ..where((x) =>
+              x.parentId.equals(id) &
+              x.deletedAt.isNull() &
+              x.trashedAt.isBiggerOrEqualValue(cuando.subtract(const Duration(seconds: 5)))))
         .get();
+    final lista = r.listId == null
+        ? null
+        : await (db.select(db.reminderLists)..where((l) => l.id.equals(r.listId!) & l.deletedAt.isNull())).getSingleOrNull();
+    final sinLista = r.listId != null && lista == null;
     for (final h in hijos) {
-      await _tocar(db.reminders, h.id, {'deleted_at': null});
+      await _tocar(db.reminders, h.id, {'trashed_at': null, if (sinLista) 'list_id': null});
       await _reprogramar(h.id);
     }
-    await _tocar(db.reminders, id, {'deleted_at': null});
+    await _tocar(db.reminders, id, {'trashed_at': null, if (sinLista) 'list_id': null});
     await _reprogramar(id);
+  }
+
+  /// Recordatorios en la papelera (sin las subtareas), los más recientes primero.
+  Stream<List<Reminder>> papelera() => (db.select(db.reminders)
+        ..where((r) => r.deletedAt.isNull() & r.trashedAt.isNotNull() & r.parentId.isNull())
+        ..orderBy([(r) => OrderingTerm.desc(r.trashedAt)]))
+      .watch();
+
+  Future<void> borrarDefinitivo(String id) async {
+    final hijos = await (db.select(db.reminders)..where((x) => x.parentId.equals(id) & x.deletedAt.isNull())).get();
+    for (final h in hijos) {
+      await _tocar(db.reminders, h.id, {'deleted_at': _ahora});
+    }
+    await _tocar(db.reminders, id, {'deleted_at': _ahora});
+  }
+
+  /// Borra definitivamente lo que lleva más de 30 días en la papelera.
+  Future<int> purgarPapelera() async {
+    final limite = _ahora.subtract(const Duration(days: RepoNotas.diasPapelera));
+    final l = await (db.select(db.reminders)
+          ..where((r) => r.deletedAt.isNull() & r.trashedAt.isSmallerThanValue(limite)))
+        .get();
+    for (final r in l) {
+      await _tocar(db.reminders, r.id, {'deleted_at': _ahora});
+    }
+    return l.length;
   }
 
   Future<void> _reprogramar(String id) async {
     final a = avisos;
     if (a == null) return;
     final r = await obtener(id);
-    if (r == null || r.deletedAt != null || r.completedAt != null || r.dueAt == null) {
+    if (r == null || r.deletedAt != null || r.trashedAt != null || r.completedAt != null || r.dueAt == null) {
       await a.cancelar(id);
     } else {
       await a.programar(r);
@@ -378,7 +417,7 @@ class RepoRecordatorios extends RepoBase {
 
   /// Recordatorios que pueden tener aviso (para reprogramarlos todos de una vez).
   Future<List<Reminder>> conAviso() => (db.select(db.reminders)
-        ..where((r) => r.deletedAt.isNull() & r.completedAt.isNull() & r.dueAt.isNotNull()))
+        ..where((r) => r.deletedAt.isNull() & r.trashedAt.isNull() & r.completedAt.isNull() & r.dueAt.isNotNull()))
       .get();
 
   static List<Reminder> filtrar(List<Reminder> todos, VistaRecordatorios v, {String? lista, DateTime? ahora}) {
@@ -457,7 +496,8 @@ class RepoEventos extends RepoBase {
 
   final AvisosEventos? avisos;
 
-  Stream<List<Event>> todos() => (db.select(db.events)..where((e) => e.deletedAt.isNull())).watch();
+  Stream<List<Event>> todos() =>
+      (db.select(db.events)..where((e) => e.deletedAt.isNull() & e.trashedAt.isNull())).watch();
 
   // ----- Calendarios -----
 
@@ -499,11 +539,15 @@ class RepoEventos extends RepoBase {
   }
 
   Future<int> eventosDeCalendario(String id) =>
-      (db.select(db.events)..where((e) => e.calendarId.equals(id) & e.deletedAt.isNull())).get().then((l) => l.length);
+      (db.select(db.events)..where((e) => e.calendarId.equals(id) & e.deletedAt.isNull() & e.trashedAt.isNull()))
+          .get()
+          .then((l) => l.length);
 
-  /// Borra el calendario y sus eventos (como en Apple).
+  /// Borra el calendario y manda sus eventos a la papelera.
   Future<void> borrarCalendario(String id) async {
-    final es = await (db.select(db.events)..where((e) => e.calendarId.equals(id) & e.deletedAt.isNull())).get();
+    final es = await (db.select(db.events)
+          ..where((e) => e.calendarId.equals(id) & e.deletedAt.isNull() & e.trashedAt.isNull()))
+        .get();
     for (final e in es) {
       await borrar(e.id);
     }
@@ -526,6 +570,7 @@ class RepoEventos extends RepoBase {
     int? avisoMinutos,
     bool alarma = false,
     String? calendario,
+    Fecha? repetirHasta,
   }) async {
     final id = nuevoId();
     final cal = await this.calendario(calendario);
@@ -542,6 +587,7 @@ class RepoEventos extends RepoBase {
           startDate: Value(todoElDia ? fechaInicio!.iso : null),
           endDate: Value(todoElDia ? (fechaFin ?? fechaInicio)!.iso : null),
           repeat: Value(repeticion.codigo),
+          repeatUntil: Value(repeticion == Repeticion.ninguna ? null : repetirHasta?.iso),
           alertMinutes: Value(avisoMinutos),
           alarm: Value(alarma),
           createdAt: _ahora,
@@ -568,9 +614,11 @@ class RepoEventos extends RepoBase {
     required int? avisoMinutos,
     bool? alarma,
     String? calendario,
+    Fecha? repetirHasta,
   }) async {
     final cal = await this.calendario(calendario);
     await _tocar(db.events, id, {
+      'repeat_until': repeticion == Repeticion.ninguna ? null : repetirHasta?.iso,
       if (alarma != null) 'alarm': (alarma),
       'calendar_id': (cal?.id),
       'title': (titulo),
@@ -614,16 +662,66 @@ class RepoEventos extends RepoBase {
     await _reprogramar(id);
   }
 
+  /// Manda el evento (toda la serie) a la papelera; se recupera durante 30 días.
   Future<void> borrar(String id) async {
-    await _tocar(db.events, id, {'deleted_at': (_ahora)});
+    await _tocar(db.events, id, {'trashed_at': _ahora});
     await avisos?.cancelar(id);
+  }
+
+  /// «Eliminar solo este»: quita de la serie la repetición que empieza el día [dia].
+  Future<void> quitarOcurrencia(String id, Fecha dia) async {
+    final e = await obtener(id);
+    if (e == null) return;
+    final x = excluidasDe(e.excludedDates)..add(dia.iso);
+    await _tocar(db.events, id, {'excluded_dates': (x.toList()..sort()).join(',')});
+    await _reprogramar(id);
+  }
+
+  /// «Eliminar este y los siguientes»: la serie termina el día anterior a [dia].
+  /// Si [dia] es el primero, va entera a la papelera.
+  Future<void> terminarAntesDe(String id, Fecha dia) async {
+    final e = await obtener(id);
+    if (e == null) return;
+    if (dia <= anclaDe(e)) return borrar(id);
+    await _tocar(db.events, id, {'repeat_until': dia.sumarDias(-1).iso});
+    await _reprogramar(id);
+  }
+
+  /// Día de la primera aparición (en Madrid).
+  static Fecha anclaDe(Event e) => e.allDay ? Fecha.parse(e.startDate)! : Fecha.deInstante(e.startAt!);
+
+  /// Saca un evento de la papelera. Si su calendario ya no existe, queda sin calendario.
+  Future<void> restaurar(String id) async {
+    final e = await obtener(id);
+    if (e == null || e.trashedAt == null) return;
+    final sinCal = e.calendarId != null && await calendario(e.calendarId) == null;
+    await _tocar(db.events, id, {'trashed_at': null, if (sinCal) 'calendar_id': null});
+    await _reprogramar(id);
+  }
+
+  Stream<List<Event>> papelera() => (db.select(db.events)
+        ..where((e) => e.deletedAt.isNull() & e.trashedAt.isNotNull())
+        ..orderBy([(e) => OrderingTerm.desc(e.trashedAt)]))
+      .watch();
+
+  Future<void> borrarDefinitivo(String id) => _tocar(db.events, id, {'deleted_at': _ahora});
+
+  /// Borra definitivamente lo que lleva más de 30 días en la papelera.
+  Future<int> purgarPapelera() async {
+    final limite = _ahora.subtract(const Duration(days: RepoNotas.diasPapelera));
+    final l = await (db.select(db.events)..where((e) => e.deletedAt.isNull() & e.trashedAt.isSmallerThanValue(limite)))
+        .get();
+    for (final e in l) {
+      await borrarDefinitivo(e.id);
+    }
+    return l.length;
   }
 
   Future<void> _reprogramar(String id) async {
     final a = avisos;
     if (a == null) return;
     final e = await obtener(id);
-    if (e == null || e.deletedAt != null || e.alertMinutes == null) {
+    if (e == null || e.deletedAt != null || e.trashedAt != null || e.alertMinutes == null) {
       await a.cancelar(id);
     } else {
       await a.programar(e);
@@ -632,18 +730,22 @@ class RepoEventos extends RepoBase {
 
   /// Eventos con aviso (para reprogramarlos todos de una vez).
   Future<List<Event>> conAviso() =>
-      (db.select(db.events)..where((e) => e.deletedAt.isNull() & e.alertMinutes.isNotNull())).get();
+      (db.select(db.events)..where((e) => e.deletedAt.isNull() & e.trashedAt.isNull() & e.alertMinutes.isNotNull()))
+          .get();
 
   /// Ocurrencias que se ven entre [desde] y [hasta] (inclusive).
   static List<Ocurrencia> expandir(List<Event> eventos, Fecha desde, Fecha hasta) {
     final res = <Ocurrencia>[];
     for (final e in eventos) {
       final r = Repeticion.de(e.repeat);
+      final limite = Fecha.parse(e.repeatUntil);
+      final excluidas = excluidasDe(e.excludedDates);
       if (e.allDay) {
         final a = Fecha.parse(e.startDate);
         final b = Fecha.parse(e.endDate);
         if (a == null || b == null) continue;
-        for (final f in ocurrenciasEnRango(a, r, desde, hasta, duracionDias: a.diasHasta(b))) {
+        for (final f in ocurrenciasEnRango(a, r, desde, hasta,
+            duracionDias: a.diasHasta(b), limite: limite, excluidas: excluidas)) {
           res.add(Ocurrencia(e, f, null, null));
         }
       } else {
@@ -652,7 +754,8 @@ class RepoEventos extends RepoBase {
         final ancla = Fecha(m.year, m.month, m.day);
         final dur = e.endAt!.difference(e.startAt!);
         final diasDur = Fecha.deInstante(e.endAt!.subtract(const Duration(microseconds: 1))).diasHasta(ancla) * -1;
-        for (final f in ocurrenciasEnRango(ancla, r, desde, hasta, duracionDias: diasDur < 0 ? 0 : diasDur)) {
+        for (final f in ocurrenciasEnRango(ancla, r, desde, hasta,
+            duracionDias: diasDur < 0 ? 0 : diasDur, limite: limite, excluidas: excluidas)) {
           final ini = f.aLas(m.hour, m.minute);
           res.add(Ocurrencia(e, f, ini, ini.add(dur)));
         }
@@ -672,4 +775,35 @@ class RepoEventos extends RepoBase {
 abstract class AvisosEventos {
   Future<void> programar(Event e);
   Future<void> cancelar(String id);
+}
+
+// =================== FESTIVOS ===================
+
+/// ¿Es un evento fijo de los calendarios «Festivos» o «Días importantes»? (no se edita).
+bool esDiaEspecial(Event e) => e.calendarId == idFestivos || e.calendarId == idDiasImportantes;
+
+/// Festivos y días importantes como eventos de todo el día (no se guardan ni se sincronizan).
+List<Event> eventosEspeciales(Fecha desde, Fecha hasta) {
+  final t = DateTime.utc(2026);
+  return [
+    for (final d in diasEspeciales(desde, hasta))
+      Event(
+        id: '${d.calendario}-${d.fecha.iso}-${d.nombre.hashCode}',
+        createdAt: t,
+        updatedAt: t,
+        dirty: false,
+        rev: 0,
+        calendarId: d.calendario,
+        title: d.nombre,
+        location: '',
+        notes: '',
+        color: d.festivo ? colorFestivos : colorDiasImportantes,
+        allDay: true,
+        startDate: d.fecha.iso,
+        endDate: d.fecha.iso,
+        repeat: 'none',
+        alarm: false,
+        excludedDates: '',
+      ),
+  ];
 }

@@ -199,7 +199,7 @@ class AlarmasIos {
 /// Instante del próximo aviso de un evento (considerando repeticiones).
 DateTime? proximoAvisoEvento(Event e, DateTime ahora) {
   final min = e.alertMinutes;
-  if (min == null || e.deletedAt != null) return null;
+  if (min == null || e.deletedAt != null || e.trashedAt != null) return null;
   final hoy = Fecha.deInstante(ahora);
   final ocs = RepoEventos.expandir([e], hoy.sumarDias(-1), hoy.sumarDias(400));
   for (final o in ocs) {

@@ -65,6 +65,8 @@ AltaRapida interpretarAltaRapida(String texto, {Fecha? hoy}) {
         Repeticion.semanal,
     RegExp(r'\s(cada\s+mes|todos\s+los\s+meses|mensualmente|mensual)(?=\s)', caseSensitive: false):
         Repeticion.mensual,
+    RegExp(r'\s(cada\s+año|todos\s+los\s+años|anualmente|anual)(?=\s)', caseSensitive: false):
+        Repeticion.anual,
   };
   for (final e in reps.entries) {
     final m = e.key.firstMatch(t);
@@ -74,14 +76,17 @@ AltaRapida interpretarAltaRapida(String texto, {Fecha? hoy}) {
       break;
     }
   }
-  // "cada lunes" -> semanal ese día.
-  final mCada = RegExp(r'\scada\s+(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(?=\s)',
-          caseSensitive: false)
-      .firstMatch(t);
+  // "cada lunes" -> semanal ese día; "cada lunes y miércoles" -> esos días.
+  const dia = r'(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)';
+  final mCada = RegExp(r'\scada\s+(' + dia + r'(?:\s*(?:,|y)\s*' + dia + r')*)(?=\s)', caseSensitive: false).firstMatch(t);
   if (mCada != null) {
-    rep = Repeticion.semanal;
-    final d = _dias[mCada.group(1)!.toLowerCase()]!;
-    fecha = _proximoDia(base, d, incluirHoy: true);
+    final dias = [
+      for (final m in RegExp(dia, caseSensitive: false).allMatches(mCada.group(1)!))
+        _dias[m.group(0)!.toLowerCase()]!,
+    ];
+    rep = Repeticion.enDias(dias);
+    final primero = [for (final d in dias) _proximoDia(base, d, incluirHoy: true)]..sort();
+    fecha = primero.first;
     t = quitar(mCada);
   }
 

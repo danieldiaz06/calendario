@@ -76,6 +76,10 @@ void main() {
       await db1.customStatement('ALTER TABLE events DROP COLUMN alarm');
       await db1.customStatement('ALTER TABLE events DROP COLUMN calendar_id');
       await db1.customStatement('DROP TABLE calendars');
+      for (final c in ['reminders.trashed_at', 'events.excluded_dates', 'events.repeat_until', 'events.trashed_at']) {
+        final [t, col] = c.split('.');
+        await db1.customStatement('ALTER TABLE $t DROP COLUMN $col');
+      }
       await db1.customStatement('PRAGMA user_version = 1');
       await db1.close();
       final db2 = BaseDatos(NativeDatabase(f));
@@ -86,6 +90,9 @@ void main() {
       final c = await RepoEventos(db2).crearCalendario('Nuevo', 1);
       final e = await RepoEventos(db2).crear(titulo: 'x', todoElDia: true, fechaInicio: Fecha(2026, 1, 1), calendario: c);
       expect((await RepoEventos(db2).obtener(e))!.calendarId, c);
+      // La versión 4 añade la papelera y las excepciones de las series.
+      await RepoEventos(db2).quitarOcurrencia(e, Fecha(2026, 1, 1));
+      expect((await RepoEventos(db2).obtener(e))!.excludedDates, '2026-01-01');
       await db2.close();
     });
 
@@ -144,7 +151,7 @@ void main() {
       await db.close();
     });
 
-    test('borrado lógico: se propaga deleted_at y la fila deja de verse', () async {
+    test('papelera y borrado definitivo se propagan y la fila deja de verse', () async {
       final servidor = RemotoMemoria();
       final dbA = memoria(), dbB = memoria();
       final a = MotorSync(dbA, servidor, tablasCalendario);
@@ -156,9 +163,15 @@ void main() {
       expect(await RepoEventos(dbB).todos().first, hasLength(1));
       await repoA.borrar(id);
       await a.sincronizar();
-      expect(servidor.datos['events']![id]!['deleted_at'], isNotNull);
+      expect(servidor.datos['events']![id]!['trashed_at'], isNotNull);
       await b.sincronizar();
       expect(await RepoEventos(dbB).todos().first, isEmpty);
+      expect(await RepoEventos(dbB).papelera().first, hasLength(1));
+      await repoA.borrarDefinitivo(id);
+      await a.sincronizar();
+      expect(servidor.datos['events']![id]!['deleted_at'], isNotNull);
+      await b.sincronizar();
+      expect(await RepoEventos(dbB).papelera().first, isEmpty);
       await dbA.close();
       await dbB.close();
     });

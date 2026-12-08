@@ -4,6 +4,7 @@ library;
 export 'src/avisos.dart';
 export 'src/db/base_datos.dart';
 export 'src/logica/alta_rapida.dart';
+export 'src/logica/festivos.dart';
 export 'src/logica/repeticion.dart';
 export 'src/logica/tiempo.dart';
 export 'src/nucleo.dart';

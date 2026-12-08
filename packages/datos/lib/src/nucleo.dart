@@ -85,6 +85,8 @@ class Nucleo extends ChangeNotifier {
 
   Future<void> _arrancar() async {
     if (tablas.contains(especNotes)) await notas.purgarPapelera();
+    if (tablas.contains(especReminders)) await recordatorios.purgarPapelera();
+    if (tablas.contains(especEvents)) await eventos.purgarPapelera();
     final c = cliente;
     if (c != null) {
       _subAuth = c.auth.onAuthStateChange.listen((s) {
@@ -280,11 +282,21 @@ final calendariosProvider = StreamProvider((ref) => ref.watch(eventosRepoProvide
 /// Todos los eventos, también los de calendarios ocultos (para buscar o editar).
 final todosEventosProvider = StreamProvider((ref) => ref.watch(eventosRepoProvider).todos());
 
-/// Eventos visibles: sin los de calendarios ocultos en este dispositivo.
+/// Festivos y días importantes del año pasado al de dentro de dos (se calculan, no se guardan).
+final diasEspecialesProvider = Provider<List<Event>>((ref) {
+  final anio = Tiempo.hoy().anio;
+  return eventosEspeciales(Fecha(anio - 1, 1, 1), Fecha(anio + 2, 12, 31));
+});
+
+/// Eventos visibles: los guardados más festivos y días importantes,
+/// sin los de calendarios ocultos en este dispositivo.
 final eventosProvider = Provider<AsyncValue<List<Event>>>((ref) {
   final ocultos = ref.watch(calendariosOcultosProvider);
-  return ref.watch(todosEventosProvider).whenData(
-      (l) => ocultos.isEmpty ? l : [for (final e in l) if (e.calendarId == null || !ocultos.contains(e.calendarId)) e]);
+  final especiales = ref.watch(diasEspecialesProvider);
+  return ref.watch(todosEventosProvider).whenData((l) => [
+        for (final e in [...l, ...especiales])
+          if (e.calendarId == null || !ocultos.contains(e.calendarId)) e,
+      ]);
 });
 final carpetasProvider = StreamProvider((ref) => ref.watch(notasRepoProvider).carpetas());
 
