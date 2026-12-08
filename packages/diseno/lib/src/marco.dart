@@ -118,7 +118,8 @@ class _MarcoAdaptableState extends State<MarcoAdaptable> {
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) widget.onVolver?.call();
           },
-          child: Material(color: p.fondo, child: cuerpo),
+          // Scaffold: permite avisos (SnackBar) y encoge el contenido cuando sale el teclado.
+          child: Scaffold(backgroundColor: p.fondo, body: cuerpo),
         ),
       );
     });

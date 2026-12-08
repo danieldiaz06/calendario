@@ -21,7 +21,7 @@
 - [x] 7 tests de widgets (alta rápida, completar, detalle, 390/1440 claro/oscuro sin desbordes).
 - [x] Capturas revisadas en `apps/recordatorios/test/capturas` (se regeneran con `CAPTURAS=1 flutter test --update-goldens`).
 - [x] Iconos propios de las tres apps (`packages/pruebas/test/iconos_test.dart`).
-## Bloque 3 · Calendario (hecho, pendiente de CI)
+## Bloque 3 · Calendario (hecho, CI en verde: run 48083348806)
 - [x] Vistas Mes, Semana y Día; la semana empieza en lunes. Navegación anterior/hoy/siguiente.
 - [x] Barra lateral con mes pequeño (puntos en días con algo) y agenda del día elegido.
 - [x] Eventos con color, lugar, notas, todo el día, repetición y aviso (panel de creación/edición).
@@ -31,5 +31,15 @@
 - [x] Búsqueda de eventos (Ctrl+F), Ctrl+N nuevo evento, Esc cerrar.
 - [x] 11 tests (reparto en columnas, completar, arrastrar, estirar, crear, mover en mes, 390/1440 claro/oscuro).
 - [x] Capturas revisadas en `apps/calendario/test/capturas`.
-## Bloque 4 · Notas (en curso)
+## Bloque 4 · Notas (hecho, pendiente de CI)
+- [x] Carpetas (crear, renombrar, eliminar), "Todas las notas" con contadores, fijar notas arriba.
+- [x] Papelera de 30 días con aviso de cuántos quedan, recuperar, eliminar definitivamente y vaciar.
+- [x] Búsqueda por título y texto (Ctrl+F).
+- [x] Editor Markdown con resaltado: títulos, negrita, listas, numeradas, casillas (se marcan tocando "[ ]"), citas, código y enlaces; Intro continúa listas.
+- [x] Guardado automático (0,6 s tras dejar de escribir y al salir); una nota nueva que se deja vacía no se guarda.
+- [x] Menú "/" para insertar bloques (flechas + Intro) y "[[" con sugerencias de notas; los enlaces [[nota]] abren o crean la nota.
+- [x] Exportar a .md (Windows: Guardar como; iPhone: Compartir → Guardar en Archivos).
+- [x] Las copias por conflicto ya las crea la sincronización (paquete datos).
+- [x] 15 tests (6 de lógica Markdown, 9 de pantalla, 390/1440 claro/oscuro sin desbordes).
+- [x] Capturas revisadas en `apps/notas/test/capturas`.
 ## Bloque 5 · Repaso final (pendiente)

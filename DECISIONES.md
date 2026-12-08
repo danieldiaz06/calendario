@@ -15,3 +15,7 @@
 - Calendario: mover o estirar un evento que se repite cambia toda la serie (no hay excepciones por ocurrencia, la opción más simple).
 - Calendario: con ratón se arrastra directamente; con el dedo hay que mantener pulsado (si no, no se podría desplazar la rejilla).
 - Calendario: los avisos de recordatorios solo los programa la app Recordatorios, para no duplicar notificaciones.
+- Notas: el editor es un único campo de texto Markdown con resaltado (los símbolos se ven atenuados) en lugar de un editor de bloques: el contenido se guarda tal cual en Markdown y no hay conversión que pueda perder formato.
+- Notas: los bloques de código usan la fuente monoespaciada del sistema (Consolas en Windows, Menlo en iPhone); en las capturas de los tests salen como cuadros porque allí solo se carga Inter.
+- Notas: la exportación en iPhone usa el menú Compartir (no hay "Guardar como" en iOS sin extensiones).
+- El marco común usa un `Scaffold` para poder mostrar avisos con "Deshacer" y encoger el contenido cuando sale el teclado.
