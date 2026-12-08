@@ -72,18 +72,22 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: flutter build windows --release --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
-      - name: Empaquetar ZIP
+      - name: Crear instalador (Inno Setup)
         shell: pwsh
         run: |
-          $nombre = "${{ matrix.app }}".Substring(0,1).ToUpper() + "${{ matrix.app }}".Substring(1)
-          $origen = "apps/${{ matrix.app }}/build/windows/x64/runner/Release"
-          New-Item -ItemType Directory -Force -Path "salida/$nombre" | Out-Null
-          Copy-Item -Recurse "$origen/*" "salida/$nombre/"
-          Compress-Archive -Path "salida/$nombre" -DestinationPath "$nombre-Windows.zip"
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          $version = (Select-String -Path "apps/${{ matrix.app }}/pubspec.yaml" -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value
+          $origen = (Resolve-Path "apps/${{ matrix.app }}/build/windows/x64/runner/Release").Path
+          New-Item -ItemType Directory -Force -Path salida | Out-Null
+          $salida = (Resolve-Path salida).Path
+          & $iscc /Q "/DVersion=$version" "/DOrigen=$origen" "/DSalida=$salida" "apps/${{ matrix.app }}/windows/instalador.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item salida/Agenda-Setup.exe
       - uses: actions/upload-artifact@v7
         with:
           name: windows-${{ matrix.app }}
-          path: "*-Windows.zip"
+          path: salida/Agenda-Setup.exe
           if-no-files-found: error
 
   ios:
@@ -162,5 +166,5 @@ jobs:
           gh release delete ultima --yes --cleanup-tag || true
           gh release create ultima descargas/* \
             --title "Última versión ($(date -u +%Y-%m-%d) · ${GITHUB_SHA::7})" \
-            --notes "Compilado automáticamente desde ${GITHUB_SHA}. ZIP = Windows (descomprimir y abrir el .exe). IPA = iPhone (instalar con Sideloadly)." \
+            --notes "Compilado automáticamente desde ${GITHUB_SHA}. Agenda-Setup.exe = instalador de Windows. Agenda.ipa = iPhone (instalar con Sideloadly)." \
             --latest
