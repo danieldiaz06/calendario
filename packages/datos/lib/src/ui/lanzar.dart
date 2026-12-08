@@ -1,6 +1,7 @@
 import 'package:diseno/diseno.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../nucleo.dart';
 import '../sync/esquema.dart';
@@ -14,14 +15,69 @@ Future<void> lanzarApp({
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
   final nucleo = await Nucleo.abrir(nombre: nombre, tablas: tablas);
+  final tema = await TemaElegido.leer();
   runApp(ProviderScope(
-    overrides: [nucleoProvider.overrideWith((ref) => nucleo)],
+    overrides: [
+      nucleoProvider.overrideWith((ref) => nucleo),
+      temaProvider.overrideWith(() => TemaElegido(tema)),
+    ],
     child: app,
   ));
 }
 
-/// MaterialApp común: tema claro/oscuro según el sistema, español y puerta de sesión.
-class AppBase extends StatelessWidget {
+/// Apariencia elegida (Sistema, Claro u Oscuro). Se guarda en el dispositivo.
+class TemaElegido extends Notifier<ThemeMode> {
+  TemaElegido([this._inicial = ThemeMode.system]);
+
+  final ThemeMode _inicial;
+  static const _clave = 'tema';
+
+  @override
+  ThemeMode build() => _inicial;
+
+  static Future<ThemeMode> leer() async {
+    try {
+      final v = (await SharedPreferences.getInstance()).getString(_clave);
+      return ThemeMode.values.firstWhere((m) => m.name == v, orElse: () => ThemeMode.system);
+    } catch (_) {
+      return ThemeMode.system;
+    }
+  }
+
+  Future<void> elegir(ThemeMode m) async {
+    state = m;
+    try {
+      await (await SharedPreferences.getInstance()).setString(_clave, m.name);
+    } catch (_) {}
+  }
+}
+
+final temaProvider = NotifierProvider<TemaElegido, ThemeMode>(TemaElegido.new);
+
+String nombreTema(ThemeMode m) => switch (m) {
+      ThemeMode.system => 'Como el sistema',
+      ThemeMode.light => 'Claro',
+      ThemeMode.dark => 'Oscuro',
+    };
+
+IconData iconoTema(ThemeMode m) => switch (m) {
+      ThemeMode.system => LucideIcons.sunMoon,
+      ThemeMode.light => LucideIcons.sun,
+      ThemeMode.dark => LucideIcons.moon,
+    };
+
+/// Menú para elegir la apariencia, abierto junto a [ancla].
+Future<void> elegirTema(BuildContext context, WidgetRef ref, Offset ancla) async {
+  final actual = ref.read(temaProvider);
+  final v = await menuEn<ThemeMode>(context, ancla, [
+    for (final m in ThemeMode.values)
+      opcionMenu(m, m == actual ? LucideIcons.check : iconoTema(m), nombreTema(m)),
+  ]);
+  if (v != null) await ref.read(temaProvider.notifier).elegir(v);
+}
+
+/// MaterialApp común: tema elegido (o el del sistema), español y puerta de sesión.
+class AppBase extends ConsumerWidget {
   const AppBase({
     super.key,
     required this.titulo,
@@ -34,13 +90,13 @@ class AppBase extends StatelessWidget {
   final RouterConfig<Object> router;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: titulo,
       debugShowCheckedModeBanner: false,
       theme: temaApp(brillo: Brightness.light),
       darkTheme: temaApp(brillo: Brightness.dark),
-      themeMode: ThemeMode.system,
+      themeMode: ref.watch(temaProvider),
       themeAnimationDuration: duracion,
       themeAnimationCurve: curva,
       locale: const Locale('es', 'ES'),

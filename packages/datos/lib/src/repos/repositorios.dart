@@ -349,6 +349,22 @@ class RepoRecordatorios extends RepoBase {
     await avisos?.cancelar(id);
   }
 
+  /// Deshace [borrar]: recupera el recordatorio y las subtareas que se borraron con él.
+  Future<void> restaurar(String id) async {
+    final r = await obtener(id);
+    final cuando = r?.deletedAt;
+    if (r == null || cuando == null) return;
+    final hijos = await (db.select(db.reminders)
+          ..where((x) => x.parentId.equals(id) & x.deletedAt.isBiggerOrEqualValue(cuando.subtract(const Duration(seconds: 5)))))
+        .get();
+    for (final h in hijos) {
+      await _tocar(db.reminders, h.id, {'deleted_at': null});
+      await _reprogramar(h.id);
+    }
+    await _tocar(db.reminders, id, {'deleted_at': null});
+    await _reprogramar(id);
+  }
+
   Future<void> _reprogramar(String id) async {
     final a = avisos;
     if (a == null) return;

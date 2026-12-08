@@ -434,7 +434,10 @@ PopupMenuItem<T> opcionMenu<T>(T valor, IconData icono, String texto, {bool peli
       return Row(children: [
         Icon(icono, size: 18, color: color),
         const SizedBox(width: Esp.x3),
-        Text(texto, style: Tipo.texto.copyWith(color: color)),
+        Flexible(
+          child: Text(texto,
+              maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: Tipo.texto.copyWith(color: color)),
+        ),
       ]);
     }),
   );

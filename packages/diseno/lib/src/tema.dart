@@ -81,6 +81,9 @@ abstract final class Acentos {
 /// Rojo de peligro, vencido y error.
 const rojo = Color(0xFFE5484D);
 
+/// Fondo de acciones secundarias al deslizar (texto blanco encima).
+const grisAccion = Color(0xFF7C7C86);
+
 /// Colores que el usuario puede elegir para listas y eventos.
 const coloresElegibles = <Color>[
   Color(0xFF0A84FF),

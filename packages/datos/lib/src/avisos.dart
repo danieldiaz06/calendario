@@ -18,10 +18,11 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
   static const _maximo = 60;
 
   Future<void> iniciar(String nombreApp) async {
-    if (!(Platform.isIOS || Platform.isWindows || Platform.isMacOS)) return;
+    if (!(Platform.isIOS || Platform.isWindows || Platform.isMacOS || Platform.isAndroid)) return;
     final nombre = nombreApp[0].toUpperCase() + nombreApp.substring(1);
     await _plugin.initialize(
       settings: InitializationSettings(
+        android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
         iOS: const DarwinInitializationSettings(),
         macOS: const DarwinInitializationSettings(),
         windows: WindowsInitializationSettings(
@@ -31,6 +32,12 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
         ),
       ),
     );
+    if (Platform.isAndroid) {
+      // Android 13+: el permiso de notificaciones se pide aparte (una vez).
+      await _plugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+    }
     _listo = true;
   }
 
@@ -50,16 +57,31 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
   }
 
   static const _detalles = NotificationDetails(
+    android: AndroidNotificationDetails('avisos', 'Avisos',
+        channelDescription: 'Avisos de recordatorios y eventos',
+        importance: Importance.high,
+        priority: Priority.high,
+        category: AndroidNotificationCategory.reminder),
     iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true, presentBanner: true),
     macOS: DarwinNotificationDetails(),
     windows: WindowsNotificationDetails(),
   );
 
   /// En Windows, una alarma es una notificación que se queda en pantalla y repite el sonido.
-  static const _detallesAlarma = NotificationDetails(
-    iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true, presentBanner: true),
-    macOS: DarwinNotificationDetails(),
-    windows: WindowsNotificationDetails(
+  /// En Android, suena como alarma (aunque el móvil esté en silencio) hasta que la quitas.
+  static final _detallesAlarma = NotificationDetails(
+    android: AndroidNotificationDetails('alarmas', 'Alarmas',
+        channelDescription: 'Recordatorios y eventos marcados como alarma',
+        importance: Importance.max,
+        priority: Priority.max,
+        category: AndroidNotificationCategory.alarm,
+        fullScreenIntent: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        additionalFlags: Int32List.fromList(const [4]), // FLAG_INSISTENT: repite el sonido
+        actions: const [AndroidNotificationAction('parar', 'Parar', cancelNotification: true)]),
+    iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true, presentBanner: true),
+    macOS: const DarwinNotificationDetails(),
+    windows: const WindowsNotificationDetails(
       scenario: WindowsNotificationScenario.alarm,
       actions: [WindowsAction(content: 'Parar', arguments: 'parar')],
     ),
@@ -77,7 +99,7 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
         id: idNumerico(id),
         scheduledDate: tz.TZDateTime.from(cuando, Tiempo.madrid),
         notificationDetails: alarma ? _detallesAlarma : _detalles,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: alarma ? AndroidScheduleMode.alarmClock : AndroidScheduleMode.exactAllowWhileIdle,
         title: titulo,
         body: cuerpo,
         payload: id,
