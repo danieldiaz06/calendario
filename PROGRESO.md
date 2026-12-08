@@ -53,5 +53,5 @@
 - [x] Estilo sobrio: un solo acento índigo (más claro en oscuro), neutros nuevos, títulos con tracking ajustado.
 - [x] Iconos de las barras en gris y el elegido en el acento; eventos con relleno suave y borde (sin franja lateral).
 - [x] Pantalla Hoy: eventos del día (el actual marcado "Ahora"), recordatorios de hoy y vencidos, notas fijadas, y campo para añadir para hoy.
-- [x] Icono nuevo en el acento. 42 tests; capturas revisadas en `apps/agenda/test/capturas`.
+- [x] Icono nuevo minimalista (calendario + check). 42 tests; capturas revisadas en `apps/agenda/test/capturas`.
 ## Bloque 5 · Repaso final (pendiente)

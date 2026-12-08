@@ -22,7 +22,7 @@
 - Alarmas (a petición tuya): recordatorios con hora y eventos con aviso pueden "sonar como alarma". iPhone con iOS 26+: alarma del sistema (AlarmKit), suena aunque esté en silencio; con iOS anterior, notificación normal. Windows: notificación en modo alarma (se queda en pantalla y repite el sonido hasta pulsar "Parar"). El código nativo va dentro de AppDelegate.swift para no editar el proyecto de Xcode sin Mac.
 - Una sola app, **Agenda** (a petición tuya), en lugar de tres: secciones Calendario, Recordatorios y Notas con un riel a la izquierda (Windows) o una barra inferior (iPhone). Cada sección conserva su color y su estado al cambiar. Se abre en Calendario. Con un Apple ID gratuito ocupa 1 hueco de 3.
 - Los avisos de recordatorios y eventos se programan juntos en una sola pasada (antes cada app programaba los suyos).
-- Icono propio: tres franjas (rojo, azul, amarillo) sobre fondo oscuro.
+- Icono propio y minimalista: hoja de calendario blanca con un check índigo sobre fondo índigo degradado; el mismo dibujo es la marca del riel.
 - Estilo (elegido por ti): sobrio y limpio, un solo color (índigo #5156DB; #8E92F7 en oscuro). Los colores de listas y eventos que eliges siguen existiendo. Etiquetas de grupo en minúscula normal, sin mayúsculas.
 - La app se abre en **Hoy**. Lo que se añade desde Hoy sin fecha va a hoy, en la primera lista.
 

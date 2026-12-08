@@ -8,24 +8,45 @@ import 'package:material_ui/material_ui.dart';
 
 const t = 1024.0;
 
-/// Agenda: fondo índigo (el acento de la app) con tres franjas blancas de mayor a menor,
-/// una por sección (calendario, recordatorios, notas).
+/// Agenda: hoja de calendario blanca con franja superior suave y un check índigo,
+/// sobre fondo índigo degradado. Minimalista y legible en tamaño pequeño.
 void agenda(Canvas c) {
   c.drawRect(
     const Rect.fromLTWH(0, 0, t, t),
     Paint()
       ..shader = ui.Gradient.linear(
-          Offset.zero, const Offset(t, t), const [Color(0xFF6166E6), Color(0xFF4146C8)]),
+          const Offset(0, 0), const Offset(t, t), const [Color(0xFF7075F2), Color(0xFF4247CC)]),
   );
-  const izq = 248.0;
-  const alto = 112.0;
-  for (final (i, ancho, alfa) in const [(0, 528.0, 1.0), (1, 396.0, 0.8), (2, 264.0, 0.6)]) {
-    final y = 300.0 + i * 156;
-    c.drawRRect(
-      RRect.fromLTRBR(izq, y, izq + ancho, y + alto, const Radius.circular(alto / 2)),
-      Paint()..color = Colors.white.withValues(alpha: alfa),
-    );
+  // Sombra suave bajo la hoja.
+  final hoja = RRect.fromLTRBR(262, 252, 762, 772, const Radius.circular(112));
+  c.drawRRect(
+    hoja.shift(const Offset(0, 18)),
+    Paint()
+      ..color = const Color(0xFF1E2080).withValues(alpha: 0.28)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 36),
+  );
+  c.drawRRect(hoja, Paint()..color = Colors.white);
+  c.save();
+  c.clipRRect(hoja);
+  c.drawRect(const Rect.fromLTRB(262, 252, 762, 382), Paint()..color = const Color(0xFFE3E4FD));
+  c.restore();
+  // Dos anillas.
+  for (final x in [402.0, 622.0]) {
+    c.drawRRect(RRect.fromLTRBR(x - 22, 212, x + 22, 300, const Radius.circular(22)), Paint()..color = Colors.white);
   }
+  // Check.
+  c.drawPath(
+    Path()
+      ..moveTo(392, 572)
+      ..lineTo(478, 652)
+      ..lineTo(636, 488),
+    Paint()
+      ..color = const Color(0xFF5156DB)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 56
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round,
+  );
 }
 
 Future<void> guardar(String app, void Function(Canvas) dibujar) async {
