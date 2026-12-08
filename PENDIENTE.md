@@ -25,7 +25,8 @@ La primera vez que marques algo como alarma, el iPhone pedirá permiso para alar
 - Falta probarlo dentro de la app en iPhone y Windows.
 
 ## Widget del iPhone
-- Necesita que la carpeta compartida (App Group) funcione con tu Apple ID gratuito. Si falla, el widget dice el motivo: «no puede leer la carpeta compartida» (Sideloadly no activó el App Group) o «Aún no hay datos en …» (la app no llegó a escribir).
+- Funciona solo con instalar y abrir la app: la app registra el iPhone en tu cuenta y el widget pide sus datos al servidor (cada 30 min y cuando cambias algo). Si además Sideloadly activa la carpeta compartida, también la usa.
+- Plan B si un día no sale nada: en Agenda, botón «Widget del iPhone» (cuadrícula, abajo) › copiar enlace › mantener pulsado el widget › Editar widget › Enlace › pegar.
 - Diseño como el widget Calendario de Apple: mediano = hoy + próximos días; grande = horas de hoy y de mañana.
 - El widget es una extensión: gasta 1 App ID más de los 10 por semana del Apple ID gratuito.
 - Requiere iOS 17 o posterior (la app funciona desde iOS 15).

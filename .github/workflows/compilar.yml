@@ -137,6 +137,13 @@ jobs:
         run: |
           gem list -i xcodeproj >/dev/null || sudo gem install xcodeproj
           ruby agregar_widget.rb
+      - name: Dirección del servidor para el widget
+        working-directory: apps/${{ matrix.app }}/ios
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :AgendaServidor string ${SUPABASE_URL%/}" AgendaWidget/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :AgendaServidor" AgendaWidget/Info.plist | grep -q '^https://'
       - name: Compilar sin firma
         working-directory: apps/${{ matrix.app }}
         env:
