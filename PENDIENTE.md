@@ -28,3 +28,8 @@ La primera vez que marques algo como alarma, el iPhone pedirá permiso para alar
 - Necesita que la carpeta compartida (App Group) funcione con tu Apple ID gratuito. Sideloadly debería registrarla al instalar; si el widget dice «Abre Agenda para ver tu día» aunque la hayas abierto, es que no se pudo, y hay que mirarlo.
 - El widget es una extensión: gasta 1 App ID más de los 10 por semana del Apple ID gratuito.
 - Requiere iOS 17 o posterior (la app funciona desde iOS 15).
+
+## Android
+- **Guarda una copia de `claves/`** (fuera del PC: USB o tu nube). Es la clave de firma del APK; si se pierde, la próxima versión no se podrá instalar encima (habría que desinstalar, y lo no sincronizado se perdería). En GitHub está guardada como secret cifrado.
+- Sin widget de pantalla de inicio en Android por ahora (el widget es solo de iPhone).
+
