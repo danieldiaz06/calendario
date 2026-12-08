@@ -18,17 +18,11 @@ Sigue los pasos de `README.md` (ZIP en Windows; Sideloadly con tu Apple ID en iP
 Ahora es **una sola app, Agenda**: desinstala Notas, Recordatorios y Calendario si las tenías (los datos están en tu cuenta).
 La primera vez que marques algo como alarma, el iPhone pedirá permiso para alarmas: acéptalo.
 
-## Activar «Continuar con Google» (lo tienes que hacer tú, ~10 minutos)
-El botón ya está en la app; hasta que hagas esto, dirá «El acceso con Google aún no está activado en el servidor».
-1. Entra en https://console.cloud.google.com → crea un proyecto (gratis) → «APIs y servicios» → «Pantalla de consentimiento de OAuth»: tipo **Externo**, nombre «Agenda», tu email. Añádete como usuario de prueba.
-2. «Credenciales» → «Crear credenciales» → «ID de cliente de OAuth» → tipo **Aplicación web**.
-   En «URI de redireccionamiento autorizados» pon: `https://bmakvyuzrfnucodeblhp.supabase.co/auth/v1/callback`
-   Copia el **ID de cliente** y el **Secreto**.
-3. En Supabase (proyecto mis-apps) → Authentication → Sign In / Providers → **Google** → actívalo y pega el ID y el secreto → Save.
-4. En Supabase → Authentication → URL Configuration → «Redirect URLs» → añade estas dos:
-   - `com.misapps.agenda://login-callback` (iPhone)
-   - `http://127.0.0.1:53682/` (Windows)
-Si tu cuenta actual usa el mismo Gmail, Supabase une las dos formas de entrar y verás los mismos datos.
+## «Continuar con Google»: activado (8-12-2026)
+- Cliente OAuth «Agenda (Supabase)» en el proyecto de Google Cloud «My First Project» (no se pudo crear otro: límite de proyectos). Está en modo de prueba: solo pueden entrar los usuarios de prueba (tu Gmail ya lo es; se añaden más en Google Auth Platform → Público).
+- Supabase: proveedor Google activado y redirecciones del iPhone y de Windows añadidas.
+- Probado en el navegador: Supabase devuelve sesión y la cuenta de Google quedó unida a la de email (mismo usuario, mismos datos).
+- Falta probarlo dentro de la app en iPhone y Windows.
 
 ## Widget del iPhone
 - Necesita que la carpeta compartida (App Group) funcione con tu Apple ID gratuito. Sideloadly debería registrarla al instalar; si el widget dice «Abre Agenda para ver tu día» aunque la hayas abierto, es que no se pudo, y hay que mirarlo.

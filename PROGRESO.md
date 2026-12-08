@@ -57,6 +57,6 @@
 ## Bloque 5 · Repaso final (pendiente)
 
 ## Google y widget (hecho en código; pendiente de tu configuración y de probar en el iPhone)
-- [x] Botón «Continuar con Google» en la pantalla de acceso (iPhone y Windows). Falta activarlo en Google y Supabase: ver PENDIENTE.md.
+- [x] Botón «Continuar con Google» en la pantalla de acceso (iPhone y Windows). Activado en Google y Supabase y probado en el navegador.
 - [x] Widget «Hoy» para iPhone (pequeño, mediano, grande, pantalla bloqueada) con eventos y recordatorios del día.
 - [x] Tests: 47 en la app, 43 en datos.
