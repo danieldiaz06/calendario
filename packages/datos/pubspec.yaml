@@ -1,0 +1,28 @@
+name: datos
+description: Modelos, base de datos local (Drift), sesión y sincronización con Supabase.
+publish_to: none
+version: 1.0.0
+resolution: workspace
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.44.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.12.0
+  diseno:
+    path: ../diseno
+  drift: ^2.35.4
+  drift_flutter: ^0.3.1
+  flutter_riverpod: ^3.5.0
+  supabase_flutter: ^2.18.3
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
+  uuid: ^4.6.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.35.3
+  build_runner: ^2.17.1
+  sqlite3: ^3.9.3

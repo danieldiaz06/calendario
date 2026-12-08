@@ -1,0 +1,155 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import 'db/base_datos.dart';
+import 'logica/repeticion.dart';
+import 'logica/tiempo.dart';
+import 'repos/repositorios.dart';
+
+/// Notificaciones locales (sin push remotas). iOS permite 64 pendientes:
+/// se programan solo las más próximas y se recalculan al abrir y al sincronizar.
+class Avisos implements AvisosRecordatorios, AvisosEventos {
+  final _plugin = FlutterLocalNotificationsPlugin();
+  bool _listo = false;
+  static const _maximo = 60;
+
+  Future<void> iniciar(String nombreApp) async {
+    if (!(Platform.isIOS || Platform.isWindows || Platform.isMacOS)) return;
+    final nombre = nombreApp[0].toUpperCase() + nombreApp.substring(1);
+    await _plugin.initialize(
+      settings: InitializationSettings(
+        iOS: const DarwinInitializationSettings(),
+        macOS: const DarwinInitializationSettings(),
+        windows: WindowsInitializationSettings(
+          appName: nombre,
+          appUserModelId: 'MisApps.$nombre',
+          guid: _guid(nombreApp),
+        ),
+      ),
+    );
+    _listo = true;
+  }
+
+  static String _guid(String app) => switch (app) {
+        'notas' => '7b0f3d1e-5a8c-4c2e-9f61-2d8a1b3c4e01',
+        'recordatorios' => '7b0f3d1e-5a8c-4c2e-9f61-2d8a1b3c4e02',
+        _ => '7b0f3d1e-5a8c-4c2e-9f61-2d8a1b3c4e03',
+      };
+
+  /// Id numérico estable a partir del UUID.
+  static int idNumerico(String uuid) {
+    var h = 0;
+    for (final c in uuid.codeUnits) {
+      h = (h * 31 + c) & 0x7fffffff;
+    }
+    return h;
+  }
+
+  static const _detalles = NotificationDetails(
+    iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true, presentBanner: true),
+    macOS: DarwinNotificationDetails(),
+    windows: WindowsNotificationDetails(),
+  );
+
+  Future<void> _programarEn(String id, DateTime cuando, String titulo, String cuerpo) async {
+    if (!_listo) return;
+    if (!cuando.isAfter(Tiempo.ahoraUtc())) return;
+    try {
+      await _plugin.zonedSchedule(
+        id: idNumerico(id),
+        scheduledDate: tz.TZDateTime.from(cuando, Tiempo.madrid),
+        notificationDetails: _detalles,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        title: titulo,
+        body: cuerpo,
+        payload: id,
+      );
+    } catch (e) {
+      debugPrint('No se pudo programar el aviso: $e');
+    }
+  }
+
+  @override
+  Future<void> cancelar(String id) async {
+    if (!_listo) return;
+    try {
+      await _plugin.cancel(id: idNumerico(id));
+    } catch (e) {
+      debugPrint('No se pudo cancelar el aviso: $e');
+    }
+  }
+
+  // ----- Recordatorios -----
+
+  @override
+  Future<void> programar(Object r) async {
+    if (r is Reminder) {
+      await cancelar(r.id);
+      final c = r.dueAt;
+      if (c == null || r.completedAt != null || r.deletedAt != null) return;
+      await _programarEn(r.id, c, r.title.isEmpty ? 'Recordatorio' : r.title, r.notes.isEmpty ? horaTexto(c) : r.notes);
+    } else if (r is Event) {
+      await cancelar(r.id);
+      final c = proximoAvisoEvento(r, Tiempo.ahoraUtc());
+      if (c == null) return;
+      await _programarEn(r.id, c, r.title.isEmpty ? 'Evento' : r.title, _cuerpoEvento(r, c));
+    }
+  }
+
+  String _cuerpoEvento(Event e, DateTime aviso) {
+    final min = e.alertMinutes ?? 0;
+    final cuando = min == 0 ? 'Ahora' : 'En ${textoAviso(min).toLowerCase().replaceFirst(' antes', '')}';
+    return e.location.isEmpty ? cuando : '$cuando · ${e.location}';
+  }
+
+  @override
+  Future<void> sincronizar(List<Object> elementos) async {
+    if (!_listo) return;
+    final ahora = Tiempo.ahoraUtc();
+    final previstos = <(DateTime, Object)>[];
+    for (final x in elementos) {
+      if (x is Reminder && x.dueAt != null && x.completedAt == null && x.dueAt!.isAfter(ahora)) {
+        previstos.add((x.dueAt!, x));
+      } else if (x is Event) {
+        final c = proximoAvisoEvento(x, ahora);
+        if (c != null) previstos.add((c, x));
+      }
+    }
+    previstos.sort((a, b) => a.$1.compareTo(b.$1));
+    try {
+      await _plugin.cancelAllPendingNotifications();
+    } catch (_) {}
+    for (final p in previstos.take(_maximo)) {
+      await programar(p.$2);
+    }
+  }
+}
+
+/// Instante del próximo aviso de un evento (considerando repeticiones).
+DateTime? proximoAvisoEvento(Event e, DateTime ahora) {
+  final min = e.alertMinutes;
+  if (min == null || e.deletedAt != null) return null;
+  final hoy = Fecha.deInstante(ahora);
+  final ocs = RepoEventos.expandir([e], hoy.sumarDias(-1), hoy.sumarDias(400));
+  for (final o in ocs) {
+    final inicio = o.inicio ?? o.dia.aLas(9, 0);
+    final aviso = inicio.subtract(Duration(minutes: min));
+    if (aviso.isAfter(ahora)) return aviso;
+    if (Repeticion.de(e.repeat) == Repeticion.ninguna) break;
+  }
+  return null;
+}
+
+const opcionesAviso = <int?>[null, 0, 5, 10, 15, 30, 60, 120, 1440];
+
+String textoAviso(int? min) {
+  if (min == null) return 'Sin aviso';
+  if (min == 0) return 'A la hora del evento';
+  if (min < 60) return '$min minutos antes';
+  if (min == 60) return '1 hora antes';
+  if (min < 1440) return '${min ~/ 60} horas antes';
+  return '1 día antes';
+}

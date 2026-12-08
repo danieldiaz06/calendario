@@ -1,0 +1,144 @@
+name: Compilar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: compilar-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.50.2"
+
+jobs:
+  pruebas:
+    name: Análisis y tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Código generado al día
+        working-directory: packages/datos
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          git diff --exit-code -- lib/src/db/base_datos.g.dart
+      - run: flutter analyze --no-fatal-infos
+      - name: Tests
+        run: |
+          for d in packages/datos packages/diseno apps/recordatorios apps/calendario apps/notas; do
+            if [ -d "$d/test" ]; then (cd "$d" && flutter test) || exit 1; fi
+          done
+
+  rls:
+    name: Test de RLS (Supabase local)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+        with:
+          version: latest
+      - run: supabase start -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta
+      - run: supabase test db
+      - if: always()
+        run: supabase stop --no-backup
+
+  windows:
+    name: Windows · ${{ matrix.app }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [notas, recordatorios, calendario]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Compilar .exe
+        working-directory: apps/${{ matrix.app }}
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: flutter build windows --release --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+      - name: Empaquetar ZIP
+        shell: pwsh
+        run: |
+          $nombre = "${{ matrix.app }}".Substring(0,1).ToUpper() + "${{ matrix.app }}".Substring(1)
+          $origen = "apps/${{ matrix.app }}/build/windows/x64/runner/Release"
+          New-Item -ItemType Directory -Force -Path "salida/$nombre" | Out-Null
+          Copy-Item -Recurse "$origen/*" "salida/$nombre/"
+          Compress-Archive -Path "salida/$nombre" -DestinationPath "$nombre-Windows.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-${{ matrix.app }}
+          path: "*-Windows.zip"
+          if-no-files-found: error
+
+  ios:
+    name: iOS · ${{ matrix.app }}
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [notas, recordatorios, calendario]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Compilar sin firma
+        working-directory: apps/${{ matrix.app }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: flutter build ios --release --no-codesign --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+      - name: Empaquetar .ipa
+        run: |
+          nombre="$(echo ${{ matrix.app }} | awk '{print toupper(substr($0,1,1)) substr($0,2)}')"
+          mkdir -p Payload
+          cp -R "apps/${{ matrix.app }}/build/ios/iphoneos/Runner.app" Payload/
+          zip -qry "$nombre.ipa" Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios-${{ matrix.app }}
+          path: "*.ipa"
+          if-no-files-found: error
+
+  publicar:
+    name: Publicar descargas
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [pruebas, rls, windows, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: descargas
+          merge-multiple: true
+      - name: Release "ultima"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la descargas
+          gh release delete ultima --yes --cleanup-tag || true
+          gh release create ultima descargas/* \
+            --title "Última versión ($(date -u +%Y-%m-%d) · ${GITHUB_SHA::7})" \
+            --notes "Compilado automáticamente desde ${GITHUB_SHA}. ZIP = Windows (descomprimir y abrir el .exe). IPA = iPhone (instalar con Sideloadly)." \
+            --latest

@@ -1,0 +1,110 @@
+import 'package:drift/drift.dart';
+
+part 'base_datos.g.dart';
+
+/// Columnas comunes de sincronización.
+mixin Sincronizable on Table {
+  TextColumn get id => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  /// Hora del servidor (o local mientras está pendiente de subir).
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  // --- Solo locales ---
+  /// Hay cambios sin subir.
+  BoolColumn get dirty => boolean().withDefault(const Constant(false))();
+
+  /// Revisión local: sube con cada cambio; evita perder ediciones hechas durante una subida.
+  IntColumn get rev => integer().withDefault(const Constant(0))();
+
+  /// updated_at del servidor que conocíamos al editar (para detectar conflictos).
+  TextColumn get serverUpdatedAt => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class Folders extends Table with Sincronizable {
+  TextColumn get name => text().withDefault(const Constant(''))();
+}
+
+class Notes extends Table with Sincronizable {
+  TextColumn get folderId => text().nullable()();
+  TextColumn get title => text().withDefault(const Constant(''))();
+  TextColumn get content => text().withDefault(const Constant(''))();
+  BoolColumn get pinned => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get trashedAt => dateTime().nullable()();
+}
+
+class ReminderLists extends Table with Sincronizable {
+  TextColumn get name => text().withDefault(const Constant(''))();
+  IntColumn get color => integer().withDefault(const Constant(0))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
+class Reminders extends Table with Sincronizable {
+  TextColumn get listId => text().nullable()();
+  TextColumn get parentId => text().nullable()();
+  TextColumn get title => text().withDefault(const Constant(''))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  IntColumn get priority => integer().withDefault(const Constant(0))();
+
+  /// 'yyyy-MM-dd' si no tiene hora.
+  TextColumn get dueDate => text().nullable()();
+
+  /// Instante UTC si tiene hora.
+  DateTimeColumn get dueAt => dateTime().nullable()();
+  TextColumn get repeat => text().withDefault(const Constant('none'))();
+  DateTimeColumn get completedAt => dateTime().nullable()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
+class Events extends Table with Sincronizable {
+  TextColumn get title => text().withDefault(const Constant(''))();
+  TextColumn get location => text().withDefault(const Constant(''))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  IntColumn get color => integer().withDefault(const Constant(0))();
+  BoolColumn get allDay => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get startAt => dateTime().nullable()();
+  DateTimeColumn get endAt => dateTime().nullable()();
+  TextColumn get startDate => text().nullable()();
+  TextColumn get endDate => text().nullable()();
+  TextColumn get repeat => text().withDefault(const Constant('none'))();
+  IntColumn get alertMinutes => integer().nullable()();
+}
+
+/// Cursor de descarga por tabla.
+class SyncState extends Table {
+  TextColumn get tabla => text()();
+  TextColumn get cursor => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {tabla};
+}
+
+@DriftDatabase(tables: [Folders, Notes, ReminderLists, Reminders, Events, SyncState])
+class BaseDatos extends _$BaseDatos {
+  BaseDatos(super.e);
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) async {
+          await m.createAll();
+          await customStatement('CREATE INDEX IF NOT EXISTS notes_dirty ON notes (dirty)');
+          await customStatement('CREATE INDEX IF NOT EXISTS reminders_dirty ON reminders (dirty)');
+          await customStatement('CREATE INDEX IF NOT EXISTS events_dirty ON events (dirty)');
+          await customStatement('CREATE INDEX IF NOT EXISTS reminders_due ON reminders (due_date, due_at)');
+        },
+      );
+
+  /// Borra todo (al cerrar sesión).
+  Future<void> vaciar() => transaction(() async {
+        for (final t in allTables) {
+          await delete(t).go();
+        }
+      });
+}

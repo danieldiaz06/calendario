@@ -1,0 +1,31 @@
+# Flutter / Dart
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+pubspec_overrides.yaml
+*.iml
+.idea/
+.vscode/
+**/ios/Flutter/ephemeral/
+**/ios/Pods/
+**/ios/.symlinks/
+**/windows/flutter/ephemeral/
+**/linux/flutter/ephemeral/
+**/macos/Flutter/ephemeral/
+**/Generated.xcconfig
+**/flutter_export_environment.sh
+# Secretos: nunca a Git
+.env
+.env.*
+*.env
+dart_defines*.json
+supabase/.temp/
+supabase/.branches/
+# Varios
+prompt.txt
+capturas/*.tmp
+*.log
