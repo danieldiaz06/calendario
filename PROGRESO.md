@@ -60,3 +60,9 @@
 - [x] Botón «Continuar con Google» en la pantalla de acceso (iPhone y Windows). Activado en Google y Supabase y probado en el navegador.
 - [x] Widget «Hoy» para iPhone (pequeño, mediano, grande, pantalla bloqueada) con eventos y recordatorios del día.
 - [x] Tests: 47 en la app, 43 en datos.
+
+## Conector de IA (MCP) — 2026-12-08
+- Función Edge «asistente» desplegada en Supabase (sin verificación JWT: se autentica con el token de la URL) y migración `asistente` aplicada.
+- Verificado: pruebas Deno (11), pruebas SQL de permisos, prueba de punta a punta en CI, panel de la app (2 pruebas) y llamadas de solo lectura contra el proyecto real con un enlace temporal (ya desactivado).
+- Aviso de Supabase esperado: las funciones `asistente_crear_enlace` y `asistente_revocar` son SECURITY DEFINER ejecutables por usuarios con sesión; es intencionado (comprueban auth.uid()).
+
