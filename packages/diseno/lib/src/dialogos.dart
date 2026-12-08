@@ -148,6 +148,7 @@ class PantallaAcceso extends StatefulWidget {
     required this.icono,
     required this.onEntrar,
     required this.onCrearCuenta,
+    this.onGoogle,
   });
 
   final String nombreApp;
@@ -156,6 +157,9 @@ class PantallaAcceso extends StatefulWidget {
   /// Devuelven un mensaje de error o null si todo fue bien.
   final Future<String?> Function(String email, String clave) onEntrar;
   final Future<String?> Function(String email, String clave) onCrearCuenta;
+
+  /// Acceso con Google (null si no hay servidor).
+  final Future<String?> Function()? onGoogle;
 
   @override
   State<PantallaAcceso> createState() => _PantallaAccesoState();
@@ -196,6 +200,20 @@ class _PantallaAccesoState extends State<PantallaAcceso> {
     });
   }
 
+  Future<void> _google() async {
+    setState(() {
+      _ocupado = true;
+      _mensaje = null;
+    });
+    final r = await widget.onGoogle!();
+    if (!mounted) return;
+    setState(() {
+      _ocupado = false;
+      _mensaje = r;
+      _mensajeEsError = true;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
@@ -215,6 +233,25 @@ class _PantallaAccesoState extends State<PantallaAcceso> {
                   Text(_crear ? 'Crea tu cuenta' : 'Inicia sesión para sincronizar',
                       textAlign: TextAlign.center, style: Tipo.secundario.copyWith(color: p.secundario)),
                   const SizedBox(height: Esp.x8),
+                  if (widget.onGoogle != null) ...[
+                    OutlinedButton.icon(
+                      key: const ValueKey('google'),
+                      onPressed: _ocupado ? null : _google,
+                      icon: const Icon(LucideIcons.logIn, size: 18),
+                      label: const Text('Continuar con Google'),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+                    ),
+                    const SizedBox(height: Esp.x4),
+                    Row(children: [
+                      Expanded(child: Divider(color: p.linea)),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: Esp.x3),
+                        child: Text('o con email', style: Tipo.secundario.copyWith(color: p.secundario)),
+                      ),
+                      Expanded(child: Divider(color: p.linea)),
+                    ]),
+                    const SizedBox(height: Esp.x4),
+                  ],
                   TextField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,

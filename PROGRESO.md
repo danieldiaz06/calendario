@@ -55,3 +55,8 @@
 - [x] Pantalla Hoy: eventos del día (el actual marcado "Ahora"), recordatorios de hoy y vencidos, notas fijadas, y campo para añadir para hoy.
 - [x] Icono nuevo minimalista (calendario + check). 42 tests; capturas revisadas en `apps/agenda/test/capturas`.
 ## Bloque 5 · Repaso final (pendiente)
+
+## Google y widget (hecho en código; pendiente de tu configuración y de probar en el iPhone)
+- [x] Botón «Continuar con Google» en la pantalla de acceso (iPhone y Windows). Falta activarlo en Google y Supabase: ver PENDIENTE.md.
+- [x] Widget «Hoy» para iPhone (pequeño, mediano, grande, pantalla bloqueada) con eventos y recordatorios del día.
+- [x] Tests: 47 en la app, 43 en datos.

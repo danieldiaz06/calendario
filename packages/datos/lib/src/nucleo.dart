@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'avisos.dart';
 import 'db/base_datos.dart';
@@ -20,6 +22,11 @@ abstract final class Config {
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
   static bool get conServidor => supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
+
+  /// Vuelta del acceso con Google. Las dos deben estar en Supabase → Authentication → URL Configuration.
+  static const vueltaIos = 'com.misapps.agenda://login-callback';
+  static const puertoWindows = 53682;
+  static const vueltaWindows = 'http://127.0.0.1:$puertoWindows/';
 }
 
 /// Punto de entrada a datos, sesión y sincronización de una app.
@@ -176,6 +183,58 @@ class Nucleo extends ChangeNotifier {
     }
   }
 
+  /// Entra con la cuenta de Google. En iPhone la sesión llega por el enlace de vuelta
+  /// (la recoge supabase_flutter); en Windows la app escucha un momento en un puerto local.
+  Future<String?> entrarConGoogle() async {
+    try {
+      if (Platform.isIOS || Platform.isAndroid || Platform.isMacOS) {
+        await cliente!.auth.signInWithOAuth(
+          OAuthProvider.google,
+          redirectTo: Config.vueltaIos,
+          authScreenLaunchMode: LaunchMode.externalApplication,
+        );
+        return null;
+      }
+      final servidor = await HttpServer.bind(InternetAddress.loopbackIPv4, Config.puertoWindows);
+      try {
+        final r = await cliente!.auth.getOAuthSignInUrl(provider: OAuthProvider.google, redirectTo: Config.vueltaWindows);
+        if (!await launchUrl(Uri.parse(r.url), mode: LaunchMode.externalApplication)) {
+          return 'No se pudo abrir el navegador.';
+        }
+        await for (final pet in servidor.timeout(const Duration(minutes: 5))) {
+          final q = pet.uri.queryParameters;
+          if (!q.containsKey('code') && !q.containsKey('error')) {
+            pet.response.statusCode = HttpStatus.notFound;
+            await pet.response.close();
+            continue;
+          }
+          final ok = q.containsKey('code');
+          pet.response
+            ..headers.contentType = ContentType.html
+            ..write('<!DOCTYPE html><html lang="es"><meta charset="utf-8"><title>Agenda</title>'
+                '<body style="font-family:system-ui;text-align:center;padding-top:20vh;color:#18181B">'
+                '<h2>${ok ? 'Listo' : 'No se pudo entrar'}</h2>'
+                '<p>Ya puedes cerrar esta pestaña y volver a Agenda.</p></body></html>');
+          await pet.response.close();
+          if (!ok) return 'Google no autorizó el acceso.';
+          await cliente!.auth.exchangeCodeForSession(q['code']!);
+          return null;
+        }
+        return 'No se completó el acceso con Google.';
+      } finally {
+        await servidor.close(force: true);
+      }
+    } on TimeoutException {
+      return 'Se agotó el tiempo para entrar con Google.';
+    } on SocketException {
+      return 'No se pudo preparar el acceso (¿hay otra Agenda abierta?).';
+    } on AuthException catch (e) {
+      return _traducir(e);
+    } catch (e) {
+      return 'No hay conexión. Inténtalo de nuevo.';
+    }
+  }
+
   /// Cierra sesión. Si hay cambios sin subir, se conservan hasta la próxima sesión del mismo usuario.
   Future<void> salir() async {
     await motor?.sincronizar();
@@ -191,6 +250,9 @@ class Nucleo extends ChangeNotifier {
     if (m.contains('already registered')) return 'Ya existe una cuenta con ese email.';
     if (m.contains('password')) return 'La contraseña no es válida (mínimo 6 caracteres).';
     if (m.contains('rate limit')) return 'Demasiados intentos. Espera unos minutos.';
+    if (m.contains('provider is not enabled') || m.contains('unsupported provider')) {
+      return 'El acceso con Google aún no está activado en el servidor.';
+    }
     return e.message;
   }
 

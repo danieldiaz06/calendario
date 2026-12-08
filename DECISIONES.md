@@ -25,4 +25,5 @@
 - Icono propio y minimalista: hoja de calendario blanca con un check índigo sobre fondo índigo degradado; el mismo dibujo es la marca del riel.
 - Estilo (elegido por ti): sobrio y limpio, un solo color (índigo #5156DB; #8E92F7 en oscuro). Los colores de listas y eventos que eliges siguen existiendo. Etiquetas de grupo en minúscula normal, sin mayúsculas.
 - La app se abre en **Hoy**. Lo que se añade desde Hoy sin fecha va a hoy, en la primera lista.
-
+- Google: acceso por OAuth de Supabase. En iPhone vuelve a la app por `com.misapps.agenda://login-callback`; en Windows la app escucha un momento en `127.0.0.1:53682` (no hace falta registrar un esquema de enlace en Windows). Botón sin logo de Google (no copio logos de marcas).
+- Widget: WidgetKit en SwiftUI («Hoy»: pequeño, mediano, grande y pantalla bloqueada). La app deja 14 días de datos en la carpeta compartida y el widget decide solo qué toca hoy, así cambia de día sin abrir la app. El grupo compartido se lee del perfil de firma por si Sideloadly cambia su nombre. La extensión se añade al proyecto de Xcode en GitHub con un script (`ios/agregar_widget.rb`), porque aquí no hay Xcode.

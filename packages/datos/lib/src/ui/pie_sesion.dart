@@ -46,6 +46,7 @@ class _PuertaSesionState extends ConsumerState<PuertaSesion> {
               icono: widget.icono,
               onEntrar: n.entrar,
               onCrearCuenta: n.crearCuenta,
+              onGoogle: Config.conServidor ? n.entrarConGoogle : null,
             ),
     );
   }

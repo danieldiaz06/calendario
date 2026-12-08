@@ -106,6 +106,11 @@ jobs:
           if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
           xcodebuild -version
       - run: flutter pub get
+      - name: Añadir el widget al proyecto de Xcode
+        working-directory: apps/${{ matrix.app }}/ios
+        run: |
+          gem list -i xcodeproj >/dev/null || sudo gem install xcodeproj
+          ruby agregar_widget.rb
       - name: Compilar sin firma
         working-directory: apps/${{ matrix.app }}
         env:
@@ -114,6 +119,16 @@ jobs:
         run: flutter build ios --release --no-codesign --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
       - name: Comprobar AlarmKit
         run: otool -L "apps/${{ matrix.app }}/build/ios/iphoneos/Runner.app/Runner" | grep -q AlarmKit
+      - name: Comprobar el widget y firmar en local con el App Group
+        # Firma provisional (ad hoc) solo para dejar dentro los permisos del App Group;
+        # Sideloadly vuelve a firmar con tu Apple ID al instalar.
+        run: |
+          app="apps/${{ matrix.app }}/build/ios/iphoneos/Runner.app"
+          test -d "$app/PlugIns/AgendaWidget.appex"
+          find "$app/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -exec codesign -f -s - {} \;
+          codesign -f -s - --entitlements "apps/${{ matrix.app }}/ios/AgendaWidget/AgendaWidget.entitlements" "$app/PlugIns/AgendaWidget.appex"
+          codesign -f -s - --entitlements "apps/${{ matrix.app }}/ios/Runner/Runner.entitlements" "$app"
+          codesign -d --entitlements - "$app/PlugIns/AgendaWidget.appex" 2>/dev/null | grep -q group.com.misapps.agenda
       - name: Empaquetar .ipa
         run: |
           nombre="$(echo ${{ matrix.app }} | awk '{print toupper(substr($0,1,1)) substr($0,2)}')"
