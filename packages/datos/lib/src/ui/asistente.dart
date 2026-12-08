@@ -177,7 +177,8 @@ class _PanelAsistenteState extends State<PanelAsistente> {
               ),
               const SizedBox(height: Esp.x3),
               Text(
-                'En Claude: Ajustes › Conectores › Añadir conector personalizado, pega el enlace y guarda. '
+                'En Claude (claude.ai o la app del PC): Ajustes › Conectores › Añadir conector personalizado, pega el enlace y guarda. '
+                'Se añade una sola vez y funciona también en Claude del iPhone. '
                 'Desde ese momento puedes pedirle cosas como «apúntame el dentista el jueves a las 17:30».\n'
                 'Quien tenga el enlace puede cambiar tu agenda: no lo compartas. Si se filtra, desactívalo aquí abajo.',
                 style: Tipo.secundario.copyWith(color: p.secundario),

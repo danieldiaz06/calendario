@@ -50,6 +50,28 @@ jobs:
       - if: always()
         run: supabase stop --no-backup
 
+  asistente:
+    name: Conector de IA (MCP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test supabase/functions/asistente/
+      - run: deno check supabase/functions/asistente/index.ts
+      - uses: supabase/setup-cli@v3
+        with:
+          version: latest
+      - run: supabase start -x studio,imgproxy,storage-api,logflare,vector,supavisor,mailpit,postgres-meta
+      - name: Servir la función
+        run: nohup supabase functions serve > funciones.log 2>&1 &
+      - run: bash supabase/e2e/asistente_e2e.sh
+      - if: failure()
+        run: cat funciones.log
+      - if: always()
+        run: supabase stop --no-backup
+
   windows:
     name: Windows · ${{ matrix.app }}
     runs-on: windows-latest
@@ -198,7 +220,7 @@ jobs:
   publicar:
     name: Publicar descargas
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [pruebas, rls, windows, ios, android]
+    needs: [pruebas, rls, asistente, windows, ios, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
