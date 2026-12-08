@@ -258,7 +258,7 @@ class FilaLateral extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: Esp.x3),
               child: Row(children: [
                 if (icono != null) ...[
-                  Icon(icono, size: 20, color: colorIcono ?? p.acento),
+                  Icon(icono, size: 20, color: colorIcono ?? (seleccionada ? p.acento : p.secundario)),
                   const SizedBox(width: Esp.x3),
                 ],
                 Expanded(
@@ -292,8 +292,7 @@ class TituloSeccion extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(Esp.x5, Esp.x4, Esp.x2, Esp.x1),
       child: Row(children: [
         Expanded(
-            child: Text(texto.toUpperCase(),
-                style: Tipo.secundario.copyWith(color: p.secundario, fontWeight: FontWeight.w600, letterSpacing: 0.4))),
+            child: Text(texto, style: Tipo.secundario.copyWith(color: p.secundario, fontWeight: FontWeight.w600))),
         ?accion,
       ]),
     );
@@ -431,7 +430,7 @@ PopupMenuItem<T> opcionMenu<T>(T valor, IconData icono, String texto, {bool peli
     height: tactil,
     child: Builder(builder: (context) {
       final p = Paleta.de(context);
-      final color = peligro ? const Color(0xFFFF453A) : p.texto;
+      final color = peligro ? rojo : p.texto;
       return Row(children: [
         Icon(icono, size: 18, color: color),
         const SizedBox(width: Esp.x3),

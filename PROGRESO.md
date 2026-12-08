@@ -45,9 +45,13 @@
 ## Alarmas (hecho, CI en verde: run 48088938051)
 - [x] "Sonar como alarma" en recordatorios con hora y eventos con aviso; sincronizado (columna `alarm`).
 - [x] iPhone: AlarmKit (iOS 26+), con respaldo de notificación normal. Windows: notificación de alarma.
-## Una sola app: Agenda (hecho, pendiente de CI)
+## Una sola app: Agenda (hecho, CI en verde: run 48090531879)
 - [x] Notas, Recordatorios y Calendario dentro de `apps/agenda`; riel (>=600 px) o barra inferior (<600 px).
 - [x] Atajos Ctrl+1/2/3 para cambiar de sección; Ctrl+N/F/Esc actúan en la sección visible.
 - [x] 37 tests (33 de las secciones + 4 del armazón).
-## Pulido visual (en curso)
+## Pulido visual y pantalla Hoy (hecho, pendiente de CI)
+- [x] Estilo sobrio: un solo acento índigo (más claro en oscuro), neutros nuevos, títulos con tracking ajustado.
+- [x] Iconos de las barras en gris y el elegido en el acento; eventos con relleno suave y borde (sin franja lateral).
+- [x] Pantalla Hoy: eventos del día (el actual marcado "Ahora"), recordatorios de hoy y vencidos, notas fijadas, y campo para añadir para hoy.
+- [x] Icono nuevo en el acento. 42 tests; capturas revisadas en `apps/agenda/test/capturas`.
 ## Bloque 5 · Repaso final (pendiente)

@@ -25,13 +25,11 @@ class AppBase extends StatelessWidget {
   const AppBase({
     super.key,
     required this.titulo,
-    required this.acento,
     required this.icono,
     required this.router,
   });
 
   final String titulo;
-  final Color acento;
   final IconData icono;
   final RouterConfig<Object> router;
 
@@ -40,8 +38,8 @@ class AppBase extends StatelessWidget {
     return MaterialApp.router(
       title: titulo,
       debugShowCheckedModeBanner: false,
-      theme: temaApp(acento: acento, brillo: Brightness.light),
-      darkTheme: temaApp(acento: acento, brillo: Brightness.dark),
+      theme: temaApp(brillo: Brightness.light),
+      darkTheme: temaApp(brillo: Brightness.dark),
       themeMode: ThemeMode.system,
       themeAnimationDuration: duracion,
       themeAnimationCurve: curva,

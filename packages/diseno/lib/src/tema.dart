@@ -21,20 +21,20 @@ class Paleta extends ThemeExtension<Paleta> {
 
   static const claro = Paleta(
     fondo: Color(0xFFFFFFFF),
-    lateral: Color(0xFFF5F5F7),
-    texto: Color(0xFF1D1D1F),
-    secundario: Color(0xFF6E6E73),
-    linea: Color(0xFFE5E5EA),
-    acento: Color(0xFF0A84FF),
+    lateral: Color(0xFFF6F6F8),
+    texto: Color(0xFF18181B),
+    secundario: Color(0xFF696974),
+    linea: Color(0xFFEAEAEE),
+    acento: Acentos.claro,
   );
 
   static const oscuro = Paleta(
-    fondo: Color(0xFF1C1C1E),
-    lateral: Color(0xFF2C2C2E),
-    texto: Color(0xFFF5F5F7),
-    secundario: Color(0xFF98989D),
-    linea: Color(0xFF38383A),
-    acento: Color(0xFF0A84FF),
+    fondo: Color(0xFF151517),
+    lateral: Color(0xFF1C1C1F),
+    texto: Color(0xFFECECEF),
+    secundario: Color(0xFF9B9BA4),
+    linea: Color(0xFF2A2A2E),
+    acento: Acentos.oscuro,
   );
 
   /// Color del texto sobre el acento.
@@ -70,12 +70,16 @@ class Paleta extends ThemeExtension<Paleta> {
   }
 }
 
-/// Acentos de cada app.
+/// Un único acento para toda la app (índigo); en oscuro, más claro para mantener el contraste.
 abstract final class Acentos {
-  static const notas = Color(0xFFE5A800);
-  static const recordatorios = Color(0xFF0A84FF);
-  static const calendario = Color(0xFFFF453A);
+  static const claro = Color(0xFF5156DB);
+  static const oscuro = Color(0xFF8E92F7);
+
+  static Color de(Brightness b) => b == Brightness.light ? claro : oscuro;
 }
+
+/// Rojo de peligro, vencido y error.
+const rojo = Color(0xFFE5484D);
 
 /// Colores que el usuario puede elegir para listas y eventos.
 const coloresElegibles = <Color>[
@@ -118,16 +122,27 @@ const String paqueteFuente = 'diseno';
 /// Escala tipográfica: título 28/700, sección 20/600, texto 16/400, secundario 13/400.
 abstract final class Tipo {
   static const titulo = TextStyle(
-      fontFamily: fuente, package: paqueteFuente, fontSize: 28, fontWeight: FontWeight.w700, height: 1.2);
+      fontFamily: fuente,
+      package: paqueteFuente,
+      fontSize: 28,
+      fontWeight: FontWeight.w700,
+      height: 1.2,
+      letterSpacing: -0.6);
   static const seccion = TextStyle(
-      fontFamily: fuente, package: paqueteFuente, fontSize: 20, fontWeight: FontWeight.w600, height: 1.3);
+      fontFamily: fuente,
+      package: paqueteFuente,
+      fontSize: 20,
+      fontWeight: FontWeight.w600,
+      height: 1.3,
+      letterSpacing: -0.3);
   static const texto = TextStyle(
       fontFamily: fuente, package: paqueteFuente, fontSize: 16, fontWeight: FontWeight.w400, height: 1.4);
   static const secundario = TextStyle(
       fontFamily: fuente, package: paqueteFuente, fontSize: 13, fontWeight: FontWeight.w400, height: 1.3);
 }
 
-ThemeData temaApp({required Color acento, required Brightness brillo}) {
+ThemeData temaApp({Color? acento, required Brightness brillo}) {
+  acento ??= Acentos.de(brillo);
   final p = (brillo == Brightness.light ? Paleta.claro : Paleta.oscuro).copyWith(acento: acento);
   final scheme = ColorScheme(
     brightness: brillo,
@@ -135,7 +150,7 @@ ThemeData temaApp({required Color acento, required Brightness brillo}) {
     onPrimary: p.sobreAcento,
     secondary: acento,
     onSecondary: p.sobreAcento,
-    error: const Color(0xFFFF453A),
+    error: rojo,
     onError: Colors.white,
     surface: p.fondo,
     onSurface: p.texto,

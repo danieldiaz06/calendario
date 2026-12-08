@@ -66,7 +66,7 @@ class PieSesion extends ConsumerWidget {
       EstadoSync.alDia => (LucideIcons.cloudCheck, 'Sincronizado', p.secundario),
       EstadoSync.pendiente => (LucideIcons.cloudUpload, 'Cambios por subir', p.secundario),
       EstadoSync.sinConexion => (LucideIcons.cloudOff, 'Sin conexión · guardado aquí', p.secundario),
-      EstadoSync.error => (LucideIcons.triangleAlert, 'Error al sincronizar', const Color(0xFFFF453A)),
+      EstadoSync.error => (LucideIcons.triangleAlert, 'Error al sincronizar', rojo),
     };
     return Container(
       decoration: BoxDecoration(border: Border(top: BorderSide(color: p.linea))),

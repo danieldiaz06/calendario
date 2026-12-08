@@ -55,7 +55,7 @@ Future<bool> confirmar(
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
         FilledButton(
-          style: peligro ? FilledButton.styleFrom(backgroundColor: const Color(0xFFFF453A)) : null,
+          style: peligro ? FilledButton.styleFrom(backgroundColor: rojo) : null,
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(aceptar),
         ),
@@ -260,7 +260,7 @@ class _PantallaAccesoState extends State<PantallaAcceso> {
                             child: Text(_mensaje!,
                                 textAlign: TextAlign.center,
                                 style: Tipo.secundario.copyWith(
-                                    color: _mensajeEsError ? const Color(0xFFFF453A) : p.secundario)),
+                                    color: _mensajeEsError ? rojo : p.secundario)),
                           ),
                   ),
                 ]),
