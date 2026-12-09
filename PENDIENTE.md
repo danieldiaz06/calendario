@@ -3,7 +3,7 @@
 ## Apps separadas (Calendario, Recordatorios y Notas): prueba
 - **iPhone con Apple ID gratuito**: como mucho 3 apps instaladas a la vez con Sideloadly. Para probar las tres, desinstala Agenda mientras tanto (tus datos están en la cuenta). Cada app con su widget gasta 2 de los 10 App ID por semana: las tres juntas son 6.
 - Si tienes Agenda y las separadas a la vez, los avisos te llegarán dos veces (de Agenda y de Calendario/Recordatorios).
-- **Entrar con Google** en las apps separadas del iPhone y Android: añade en supabase.com → proyecto «mis-apps» → Authentication → URL Configuration → Redirect URLs: `com.misapps.calendario://login-callback`, `com.misapps.recordatorios://login-callback` y `com.misapps.notas://login-callback`. Con email y contraseña funciona sin hacer nada. En Windows también funciona sin hacer nada.
+- «Continuar con Google» en las apps separadas: listo (direcciones de vuelta añadidas en Supabase el 9-12-2026).
 
 
 ## Modo de desarrollador de Windows (opcional, solo para compilar en este PC)
