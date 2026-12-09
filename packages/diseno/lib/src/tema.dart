@@ -38,8 +38,7 @@ class Paleta extends ThemeExtension<Paleta> {
   );
 
   /// Color del texto sobre el acento.
-  Color get sobreAcento =>
-      acento.computeLuminance() > 0.5 ? const Color(0xFF1D1D1F) : Colors.white;
+  Color get sobreAcento => acento.computeLuminance() > 0.5 ? const Color(0xFF1D1D1F) : Colors.white;
 
   /// Fondo suave para elementos seleccionados.
   Color get seleccion => acento.withValues(alpha: 0.14);
@@ -48,13 +47,13 @@ class Paleta extends ThemeExtension<Paleta> {
 
   @override
   Paleta copyWith({Color? acento}) => Paleta(
-        fondo: fondo,
-        lateral: lateral,
-        texto: texto,
-        secundario: secundario,
-        linea: linea,
-        acento: acento ?? this.acento,
-      );
+    fondo: fondo,
+    lateral: lateral,
+    texto: texto,
+    secundario: secundario,
+    linea: linea,
+    acento: acento ?? this.acento,
+  );
 
   @override
   Paleta lerp(ThemeExtension<Paleta>? other, double t) {
@@ -98,8 +97,7 @@ const coloresElegibles = <Color>[
   Color(0xFF8E8E93),
 ];
 
-Color colorElegible(int indice) =>
-    coloresElegibles[indice.clamp(0, coloresElegibles.length - 1)];
+Color colorElegible(int indice) => coloresElegibles[indice.clamp(0, coloresElegibles.length - 1)];
 
 /// Espaciado: siempre múltiplos de 4.
 abstract final class Esp {
@@ -125,23 +123,35 @@ const String paqueteFuente = 'diseno';
 /// Escala tipográfica: título 28/700, sección 20/600, texto 16/400, secundario 13/400.
 abstract final class Tipo {
   static const titulo = TextStyle(
-      fontFamily: fuente,
-      package: paqueteFuente,
-      fontSize: 28,
-      fontWeight: FontWeight.w700,
-      height: 1.2,
-      letterSpacing: -0.6);
+    fontFamily: fuente,
+    package: paqueteFuente,
+    fontSize: 28,
+    fontWeight: FontWeight.w700,
+    height: 1.2,
+    letterSpacing: -0.6,
+  );
   static const seccion = TextStyle(
-      fontFamily: fuente,
-      package: paqueteFuente,
-      fontSize: 20,
-      fontWeight: FontWeight.w600,
-      height: 1.3,
-      letterSpacing: -0.3);
+    fontFamily: fuente,
+    package: paqueteFuente,
+    fontSize: 20,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
+    letterSpacing: -0.3,
+  );
   static const texto = TextStyle(
-      fontFamily: fuente, package: paqueteFuente, fontSize: 16, fontWeight: FontWeight.w400, height: 1.4);
+    fontFamily: fuente,
+    package: paqueteFuente,
+    fontSize: 16,
+    fontWeight: FontWeight.w400,
+    height: 1.4,
+  );
   static const secundario = TextStyle(
-      fontFamily: fuente, package: paqueteFuente, fontSize: 13, fontWeight: FontWeight.w400, height: 1.3);
+    fontFamily: fuente,
+    package: paqueteFuente,
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    height: 1.3,
+  );
 }
 
 ThemeData temaApp({Color? acento, required Brightness brillo}) {
@@ -258,14 +268,12 @@ ThemeData temaApp({Color? acento, required Brightness brillo}) {
     checkboxTheme: CheckboxThemeData(
       shape: const CircleBorder(),
       side: BorderSide(color: p.secundario, width: 1.5),
-      fillColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? acento : Colors.transparent),
+      fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? acento : Colors.transparent),
       checkColor: WidgetStatePropertyAll(p.sobreAcento),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: const WidgetStatePropertyAll(Colors.white),
-      trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? acento : p.linea),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? acento : p.linea),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
     // Sombra solo en menús y ventanas emergentes.
@@ -275,7 +283,9 @@ ThemeData temaApp({Color? acento, required Brightness brillo}) {
       shadowColor: Colors.black.withValues(alpha: 0.25),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radio), side: BorderSide(color: p.linea)),
+        borderRadius: BorderRadius.circular(radio),
+        side: BorderSide(color: p.linea),
+      ),
       textStyle: Tipo.texto.copyWith(color: p.texto),
     ),
     menuTheme: MenuThemeData(
@@ -283,8 +293,12 @@ ThemeData temaApp({Color? acento, required Brightness brillo}) {
         backgroundColor: WidgetStatePropertyAll(p.fondo),
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
         elevation: const WidgetStatePropertyAll(8),
-        shape: WidgetStatePropertyAll(RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radio), side: BorderSide(color: p.linea))),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radio),
+            side: BorderSide(color: p.linea),
+          ),
+        ),
       ),
     ),
     dialogTheme: DialogThemeData(
@@ -301,8 +315,7 @@ ThemeData temaApp({Color? acento, required Brightness brillo}) {
       elevation: 16,
       showDragHandle: true,
       dragHandleColor: p.linea,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(radio))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(radio))),
     ),
     datePickerTheme: DatePickerThemeData(
       backgroundColor: p.fondo,
@@ -333,12 +346,24 @@ ThemeData temaApp({Color? acento, required Brightness brillo}) {
       highlightElevation: 0,
       shape: const CircleBorder(),
     ),
+    // Selector de vistas suave: la opción elegida con un fondo tenue del acento, sin bloques blancos.
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         side: WidgetStatePropertyAll(BorderSide(color: p.linea)),
-        shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(radio))),
+        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
         visualDensity: VisualDensity.compact,
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? p.acento.withValues(alpha: brillo == Brightness.dark ? 0.16 : 0.10)
+              : Colors.transparent,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? (p.acento.computeLuminance() > 0.6 || p.acento.computeLuminance() < 0.05 ? p.texto : acento)
+              : p.secundario,
+        ),
+        overlayColor: WidgetStatePropertyAll(p.acento.withValues(alpha: 0.06)),
+        textStyle: WidgetStatePropertyAll(Tipo.secundario.copyWith(fontSize: 13, fontWeight: FontWeight.w600)),
       ),
     ),
   );

@@ -1,7 +1,12 @@
-// Genera los iconos de las apps separadas (Calendario, Recordatorios y Notas), con el
-// mismo estilo que los de Apple. Dibujados con código: sin imágenes de terceros.
+// Genera los iconos de las apps separadas (Calendario, Recordatorios y Notas).
+// Diseño propio, en el estilo limpio de los iconos de iPhone pero con otros colores y otra
+// composición (no son copias de los de Apple). Dibujados con código: sin imágenes de terceros.
+//
+// Además del PNG de 1024 px (iPhone y Android), crea el .ico de Windows con cada tamaño
+// dibujado aparte (16 a 256 px): así se ven nítidos en la barra de tareas.
 // Uso: ICONOS=1 flutter test test/iconos_apps_test.dart  (desde packages/pruebas)
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,9 +15,8 @@ import 'package:pruebas/pruebas.dart';
 
 const t = 1024.0;
 
-/// Cómo se dibuja cada versión del icono.
 enum Version {
-  /// iPhone y Android: fondo blanco (claro, como en la pantalla de inicio de Apple).
+  /// iPhone y Android: fondo claro.
   claro,
 
   /// iOS 18 en modo oscuro: sin fondo (iOS pone el suyo casi negro).
@@ -20,20 +24,19 @@ enum Version {
 
   /// iOS 18 tintado: en grises sobre negro; iOS lo colorea con el tono elegido.
   tintado,
-
-  /// Windows: el icono claro en un cuadrado redondeado, con las esquinas transparentes.
-  windows,
 }
 
-const rojo = Color(0xFFFF3B30);
-const naranja = Color(0xFFFF9500);
-const azul = Color(0xFF007AFF);
-const amarillo = Color(0xFFFFCC00);
+// Colores propios.
+const coral = Color(0xFFF25C54);
+const coralOscuro = Color(0xFFD93F3A);
+const ambar = Color(0xFFFFB238);
+const ambarOscuro = Color(0xFFF59A1B);
+const turquesa = Color(0xFF14B8A6);
+const violeta = Color(0xFF8B5CF6);
+const rosa = Color(0xFFFB6F92);
 
-bool _oscuro(Version v) => v == Version.oscuro || v == Version.tintado;
+bool _oscuro(Version v) => v != Version.claro;
 
-/// Fondo blanco con un degradado muy suave (como los iconos de Apple). En Windows, con las
-/// esquinas redondeadas; en oscuro, sin fondo (y negro en tintado).
 void fondo(Canvas c, Version v) {
   if (v == Version.oscuro) return;
   if (v == Version.tintado) {
@@ -42,161 +45,216 @@ void fondo(Canvas c, Version v) {
   }
   c.drawRect(
     const Rect.fromLTWH(0, 0, t, t),
-    Paint()..shader = ui.Gradient.linear(Offset.zero, const Offset(0, t), const [Color(0xFFFFFFFF), Color(0xFFF1F1F3)]),
+    Paint()..shader = ui.Gradient.linear(Offset.zero, const Offset(0, t), const [Color(0xFFFFFFFF), Color(0xFFEFF0F3)]),
   );
 }
 
-/// Windows: el icono claro dentro de un cuadrado redondeado, con sombra suave y borde fino.
-void enMarcoWindows(Canvas c, void Function(Canvas, Version) dibujar) {
-  final r = RRect.fromLTRBR(48, 40, t - 48, t - 56, const Radius.circular(200));
-  c.drawRRect(
-    r.shift(const Offset(0, 12)),
-    Paint()
-      ..color = Colors.black.withValues(alpha: 0.22)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16),
-  );
-  c.save();
-  c.clipRRect(r);
-  c.translate(r.left, r.top);
-  c.scale(r.width / t, r.height / t);
-  dibujar(c, Version.claro);
-  c.restore();
-  c.drawRRect(
-    r.deflate(2),
-    Paint()
-      ..color = const Color(0xFFD4D4D8)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4,
-  );
-}
-
-void texto(
-  Canvas c,
-  String s, {
-  required double tamano,
-  required Color color,
-  required FontWeight peso,
-  required double y,
-  double espacio = 0,
-}) {
+void texto(Canvas c, String s,
+    {required double tamano, required Color color, required FontWeight peso, required double y, double espacio = 0}) {
   final b = ui.ParagraphBuilder(ui.ParagraphStyle(textAlign: TextAlign.center, fontFamily: 'packages/diseno/Inter'))
-    ..pushStyle(
-      ui.TextStyle(
-        color: color,
-        fontSize: tamano,
-        fontWeight: peso,
-        letterSpacing: espacio,
-        fontFamily: 'packages/diseno/Inter',
-        fontFamilyFallback: const ['Inter'],
-      ),
-    )
+    ..pushStyle(ui.TextStyle(
+      color: color,
+      fontSize: tamano,
+      fontWeight: peso,
+      letterSpacing: espacio,
+      fontFamily: 'packages/diseno/Inter',
+    ))
     ..addText(s);
   final p = b.build()..layout(const ui.ParagraphConstraints(width: t));
   c.drawParagraph(p, Offset(0, y));
 }
 
-/// Calendario: el día de la semana en rojo y el número grande debajo.
-/// (iOS no deja que otras apps cambien el icono cada día sin avisar, así que la fecha es fija.)
-void calendario(Canvas c, Version v) {
+/// Calendario: franja coral arriba con el día de la semana en blanco y el número grande debajo.
+/// [simple]: para tamaños muy pequeños (solo la franja y el número, más gruesos).
+void calendario(Canvas c, Version v, {bool simple = false}) {
   fondo(c, v);
-  {
-    final rojoV = v == Version.tintado ? const Color(0xFFB0B0B0) : rojo;
-    final numero = _oscuro(v) ? Colors.white : const Color(0xFF1C1C1E);
-    texto(c, 'miércoles', tamano: 150, color: rojoV, peso: FontWeight.w500, y: 120, espacio: -2);
-    texto(c, '9', tamano: 600, color: numero, peso: FontWeight.w400, y: 230, espacio: -20);
+  final tinta = v == Version.tintado;
+  final banda = Rect.fromLTWH(0, 0, t, simple ? 300 : 280);
+  c.drawRect(
+    banda,
+    Paint()
+      ..shader = ui.Gradient.linear(banda.topCenter, banda.bottomCenter,
+          tinta ? const [Color(0xFFDADADA), Color(0xFFBDBDBD)] : const [coral, coralOscuro]),
+  );
+  if (!simple) {
+    texto(c, 'MIÉ', tamano: 150, color: tinta ? Colors.black : Colors.white, peso: FontWeight.w700, y: 52, espacio: 8);
+  }
+  final numero = _oscuro(v) ? Colors.white : const Color(0xFF24242A);
+  texto(c, '9',
+      tamano: simple ? 640 : 560, color: numero, peso: simple ? FontWeight.w700 : FontWeight.w600, y: simple ? 250 : 300);
+}
+
+/// Notas: franja ámbar con un borde ondulado suave y renglones de distinta longitud.
+void notas(Canvas c, Version v, {bool simple = false}) {
+  fondo(c, v);
+  final tinta = v == Version.tintado;
+  final alto = simple ? 330.0 : 290.0;
+  final banda = Path()
+    ..moveTo(0, 0)
+    ..lineTo(t, 0)
+    ..lineTo(t, alto - 18)
+    ..quadraticBezierTo(t * 0.75, alto + 18, t * 0.5, alto)
+    ..quadraticBezierTo(t * 0.25, alto - 18, 0, alto + 6)
+    ..close();
+  c.drawPath(
+    banda,
+    Paint()
+      ..shader = ui.Gradient.linear(Offset.zero, Offset(0, alto),
+          tinta ? const [Color(0xFFE0E0E0), Color(0xFFC4C4C4)] : const [ambar, ambarOscuro]),
+  );
+  final renglon = Paint()
+    ..color = _oscuro(v) ? const Color(0xFF6A6A70) : const Color(0xFFC9CAD1)
+    ..strokeCap = StrokeCap.round
+    ..strokeWidth = simple ? 70 : 34;
+  final lineas =
+      simple ? const [(560.0, 860.0), (780.0, 620.0)] : const [(470.0, 860.0), (610.0, 800.0), (750.0, 860.0), (890.0, 560.0)];
+  for (final (y, fin) in lineas) {
+    c.drawLine(Offset(164, y), Offset(fin, y), renglon);
   }
 }
 
-/// Notas: franja amarilla arriba, una línea de puntos y renglones grises.
-void notas(Canvas c, Version v) {
+/// Recordatorios: casillas redondas de colores (la primera marcada) con sus líneas.
+void recordatorios(Canvas c, Version v, {bool simple = false}) {
   fondo(c, v);
-  {
-    final tinta = v == Version.tintado;
-    final franja = tinta ? const Color(0xFFD8D8D8) : amarillo;
-    final renglon = _oscuro(v) ? const Color(0xFF5A5A5E) : const Color(0xFFD1D1D6);
-    final puntos = _oscuro(v) ? const Color(0xFF8E8E93) : const Color(0xFFB4B4BA);
-
-    c.save();
-    // Franja amarilla con un brillo suave.
-    c.drawRect(
-      const Rect.fromLTWH(0, 0, t, 300),
-      Paint()
-        ..shader = ui.Gradient.linear(
-          const Offset(0, 0),
-          const Offset(0, 300),
-          tinta ? [franja, franja] : const [Color(0xFFFFD84D), Color(0xFFFFC700)],
-        ),
-    );
-    c.restore();
-
-    // Línea de puntos bajo la franja.
-    for (var x = 30.0; x < t - 20; x += 52) {
-      c.drawCircle(Offset(x, 352), 9, Paint()..color = puntos);
-    }
-    // Renglones.
-    for (var i = 0; i < 4; i++) {
-      final y = 500.0 + i * 140;
-      c.drawRect(Rect.fromLTWH(0, y, t, 12), Paint()..color = renglon);
-    }
-  }
-}
-
-/// Recordatorios: tres círculos de colores (con un aro blanco dentro) y sus líneas.
-void recordatorios(Canvas c, Version v) {
-  fondo(c, v);
-  {
-    final tinta = v == Version.tintado;
-    final colores = tinta
-        ? const [Color(0xFFEDEDED), Color(0xFFB8B8B8), Color(0xFF8A8A8A)]
-        : const [azul, rojo, naranja];
-    final linea = _oscuro(v) ? const Color(0xFF5A5A5E) : const Color(0xFFD1D1D6);
-    final hueco = v == Version.oscuro ? Colors.transparent : (tinta ? Colors.black : Colors.white);
-    for (var i = 0; i < 3; i++) {
-      final y = 262.0 + i * 250;
-      const x = 262.0;
-      final centro = Offset(x, y);
-      c.saveLayer(Rect.fromCircle(center: centro, radius: 110), Paint());
-      c.drawCircle(centro, 96, Paint()..color = colores[i]);
-      // Aro interior (blanco en claro; transparente en oscuro).
+  final tinta = v == Version.tintado;
+  final colores =
+      tinta ? const [Color(0xFFEDEDED), Color(0xFFB8B8B8), Color(0xFF8A8A8A)] : const [turquesa, violeta, rosa];
+  final linea = _oscuro(v) ? const Color(0xFF6A6A70) : const Color(0xFFC9CAD1);
+  final filas = simple ? 2 : 3;
+  final paso = simple ? 360.0 : 250.0;
+  final y0 = simple ? 332.0 : 262.0;
+  final radio = simple ? 120.0 : 92.0;
+  final largos = [860.0, 760.0, 820.0];
+  for (var i = 0; i < filas; i++) {
+    final y = y0 + i * paso;
+    final centro = Offset(250, y);
+    if (i == 0) {
+      // Marcada: círculo lleno con un check.
+      c.drawCircle(centro, radio, Paint()..color = colores[0]);
+      c.drawPath(
+        Path()
+          ..moveTo(centro.dx - radio * 0.42, centro.dy + radio * 0.02)
+          ..lineTo(centro.dx - radio * 0.1, centro.dy + radio * 0.34)
+          ..lineTo(centro.dx + radio * 0.46, centro.dy - radio * 0.3),
+        Paint()
+          ..color = tinta ? Colors.black : Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = radio * 0.26
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    } else {
       c.drawCircle(
         centro,
-        66,
+        radio - radio * 0.11,
         Paint()
-          ..color = hueco
-          ..blendMode = v == Version.oscuro ? BlendMode.clear : BlendMode.srcOver
+          ..color = colores[i]
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 16,
+          ..strokeWidth = radio * 0.22,
       );
-      c.restore();
-      c.drawRRect(RRect.fromLTRBR(430, y - 10, 880, y + 10, const Radius.circular(10)), Paint()..color = linea);
     }
+    c.drawLine(
+      Offset(420, y),
+      Offset(largos[i], y),
+      Paint()
+        ..color = linea
+        ..strokeWidth = simple ? 70 : 36
+        ..strokeCap = StrokeCap.round,
+    );
   }
 }
 
-Future<void> guardar(String app, void Function(Canvas, Version) dibujar, Version v, String nombre) async {
-  final rec = ui.PictureRecorder();
-  final c = Canvas(rec);
-  if (v == Version.windows) {
-    enMarcoWindows(c, dibujar);
-  } else {
-    dibujar(c, v);
+typedef Dibujo = void Function(Canvas c, Version v, {bool simple});
+
+/// Windows: el icono claro dentro de un cuadrado redondeado. A tamaños pequeños, con menos margen,
+/// sin sombra y en versión simple (más grueso), para que se lea bien.
+void enMarcoWindows(Canvas c, Dibujo dibujar, double lado) {
+  final pequeno = lado <= 32;
+  final margen = pequeno ? lado * 0.02 : lado * 0.06;
+  final r = RRect.fromLTRBR(margen, margen, lado - margen, lado - margen * (pequeno ? 1 : 1.35),
+      Radius.circular((lado - 2 * margen) * 0.22));
+  if (!pequeno) {
+    c.drawRRect(
+      r.shift(Offset(0, lado * 0.012)),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.22)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, lado * 0.015),
+    );
   }
-  final img = await rec.endRecording().toImage(t.toInt(), t.toInt());
-  final png = await img.toByteData(format: ui.ImageByteFormat.png);
-  final f = File('../../apps/$app/assets/$nombre.png');
+  c.save();
+  c.clipRRect(r);
+  c.translate(r.left, r.top);
+  c.scale(r.width / t, r.height / t);
+  dibujar(c, Version.claro, simple: lado <= 24);
+  c.restore();
+  c.drawRRect(
+    r.deflate(lado * 0.004 + 0.25),
+    Paint()
+      ..color = const Color(0x33000000)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (lado * 0.008).clamp(0.5, 3),
+  );
+}
+
+Future<Uint8List> png(int lado, void Function(Canvas) dibujar) async {
+  final rec = ui.PictureRecorder();
+  dibujar(Canvas(rec));
+  final img = await rec.endRecording().toImage(lado, lado);
+  return (await img.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+}
+
+/// .ico con varias imágenes PNG (Windows Vista en adelante las admite).
+Uint8List ico(List<(int, Uint8List)> imagenes) {
+  final b = BytesBuilder();
+  final cab = ByteData(6)
+    ..setUint16(0, 0, Endian.little)
+    ..setUint16(2, 1, Endian.little)
+    ..setUint16(4, imagenes.length, Endian.little);
+  b.add(cab.buffer.asUint8List());
+  var desplazamiento = 6 + 16 * imagenes.length;
+  for (final (lado, datos) in imagenes) {
+    final e = ByteData(16)
+      ..setUint8(0, lado >= 256 ? 0 : lado)
+      ..setUint8(1, lado >= 256 ? 0 : lado)
+      ..setUint16(4, 1, Endian.little)
+      ..setUint16(6, 32, Endian.little)
+      ..setUint32(8, datos.length, Endian.little)
+      ..setUint32(12, desplazamiento, Endian.little);
+    b.add(e.buffer.asUint8List());
+    desplazamiento += datos.length;
+  }
+  for (final (_, datos) in imagenes) {
+    b.add(datos);
+  }
+  return b.toBytes();
+}
+
+Future<void> guardar(String ruta, Uint8List datos) async {
+  final f = File(ruta);
   await f.parent.create(recursive: true);
-  await f.writeAsBytes(png!.buffer.asUint8List());
+  await f.writeAsBytes(datos);
 }
 
 void main() {
   setUpAll(cargarFuentes);
 
   test('genera los iconos de Calendario, Recordatorios y Notas', () async {
-    for (final (app, dibujar) in [('calendario', calendario), ('recordatorios', recordatorios), ('notas', notas)]) {
-      await guardar(app, dibujar, Version.claro, 'icono');
-      await guardar(app, dibujar, Version.oscuro, 'icono_oscuro');
-      await guardar(app, dibujar, Version.tintado, 'icono_tintado');
-      await guardar(app, dibujar, Version.windows, 'icono_windows');
+    final apps = <(String, Dibujo)>[('calendario', calendario), ('recordatorios', recordatorios), ('notas', notas)];
+    for (final (app, dibujar) in apps) {
+      final base = '../../apps/$app';
+      await guardar('$base/assets/icono.png', await png(1024, (c) => dibujar(c, Version.claro)));
+      await guardar('$base/assets/icono_oscuro.png', await png(1024, (c) => dibujar(c, Version.oscuro)));
+      await guardar('$base/assets/icono_tintado.png', await png(1024, (c) => dibujar(c, Version.tintado)));
+      await guardar('$base/assets/icono_windows.png', await png(1024, (c) => enMarcoWindows(c, dibujar, 1024)));
+      // Vista previa de los tamaños pequeños, para revisarlos.
+      for (final l in [16, 24, 32, 48]) {
+        await guardar('build/iconos/${app}_$l.png', await png(l, (c) => enMarcoWindows(c, dibujar, l.toDouble())));
+      }
+      final tamanos = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256];
+      final imagenes = [
+        for (final l in tamanos) (l, await png(l, (c) => enMarcoWindows(c, dibujar, l.toDouble()))),
+      ];
+      await guardar('$base/windows/runner/resources/app_icon.ico', ico(imagenes));
     }
   }, skip: Platform.environment['ICONOS'] != '1');
 }

@@ -87,7 +87,13 @@ class AppBase extends ConsumerWidget {
     required this.titulo,
     required this.icono,
     required this.router,
+    this.acentoClaro,
+    this.acentoOscuro,
   });
+
+  /// Color propio de la app (las apps separadas: rojo, azul, ámbar). Sin él, el neutro de Agenda.
+  final Color? acentoClaro;
+  final Color? acentoOscuro;
 
   final String titulo;
   final IconData icono;
@@ -98,8 +104,8 @@ class AppBase extends ConsumerWidget {
     return MaterialApp.router(
       title: titulo,
       debugShowCheckedModeBanner: false,
-      theme: temaApp(brillo: Brightness.light),
-      darkTheme: temaApp(brillo: Brightness.dark),
+      theme: temaApp(brillo: Brightness.light, acento: acentoClaro),
+      darkTheme: temaApp(brillo: Brightness.dark, acento: acentoOscuro),
       themeMode: ref.watch(temaProvider),
       themeAnimationDuration: duracion,
       themeAnimationCurve: curva,

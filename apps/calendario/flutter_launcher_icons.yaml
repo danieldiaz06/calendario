@@ -7,7 +7,4 @@ flutter_launcher_icons:
   # iOS 18+: versiones para el modo oscuro y el tintado (Ajustes de la pantalla de inicio).
   image_path_ios_dark_transparent: "assets/icono_oscuro.png"
   image_path_ios_tinted_grayscale: "assets/icono_tintado.png"
-  windows:
-    generate: true
-    image_path: "assets/icono_windows.png"
-    icon_size: 256
+  # Windows: el .ico (varios tamaños, nítido) lo genera packages/pruebas/test/iconos_apps_test.dart.
