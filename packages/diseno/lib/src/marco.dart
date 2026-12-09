@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'pila.dart';
 import 'tema.dart';
 
 enum Disposicion { compacta, media, amplia }
@@ -99,13 +100,13 @@ class _MarcoAdaptableState extends State<MarcoAdaptable> {
             Expanded(child: widget.contenido),
           ]);
         case Disposicion.compacta:
-          cuerpo = AnimatedSwitcher(
-            duration: duracion,
-            switchInCurve: curva,
-            switchOutCurve: curva,
-            child: widget.contenidoActivo
-                ? KeyedSubtree(key: const ValueKey('contenido'), child: widget.contenido)
-                : KeyedSubtree(key: const ValueKey('lateral'), child: lateral),
+          // Como en iOS: el contenido entra desde la derecha y se cierra deslizando desde el borde.
+          cuerpo = PilaDeslizable(
+            niveles: [
+              lateral,
+              if (widget.contenidoActivo) widget.contenido,
+            ],
+            onVolver: () => widget.onVolver?.call(),
           );
       }
       return EstadoMarco(
