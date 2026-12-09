@@ -70,10 +70,10 @@ class Paleta extends ThemeExtension<Paleta> {
   }
 }
 
-/// Un único acento para toda la app (índigo); en oscuro, más claro para mantener el contraste.
+/// Un único acento para toda la app (verde azulado); en oscuro, más claro para mantener el contraste.
 abstract final class Acentos {
-  static const claro = Color(0xFF5156DB);
-  static const oscuro = Color(0xFF8E92F7);
+  static const claro = Color(0xFF0B8276);
+  static const oscuro = Color(0xFF3DD6BF);
 
   static Color de(Brightness b) => b == Brightness.light ? claro : oscuro;
 }

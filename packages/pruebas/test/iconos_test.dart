@@ -8,87 +8,85 @@ import 'package:material_ui/material_ui.dart';
 
 const t = 1024.0;
 
-/// Agenda: hoja de calendario blanca con franja superior suave y un check índigo,
-/// sobre fondo índigo degradado. Minimalista y legible en tamaño pequeño.
-void agenda(Canvas c) {
-  c.drawRect(const Rect.fromLTWH(0, 0, t, t), fondo());
-  hoja(c);
-}
+/// Verde azulado de la app (el acento es #0B8276; en oscuro #3DD6BF).
+const claro = Color(0xFF3DD6BF);
+const medio = Color(0xFF14A08F);
+const hondo = Color(0xFF0A6F65);
 
-Paint fondo() => Paint()
-  ..shader = ui.Gradient.linear(
-      const Offset(0, 0), const Offset(t, t), const [Color(0xFF7075F2), Color(0xFF4247CC)]);
+/// Degradado del símbolo: de arriba a la izquierda (claro) a abajo a la derecha (hondo).
+Paint degradado() => Paint()
+  ..shader = ui.Gradient.linear(const Offset(150, 130), const Offset(874, 900), const [claro, medio, hondo],
+      const [0, 0.55, 1]);
 
-/// Hoja de calendario con check. Colores cambiables para las versiones oscura y tintada de iOS.
-void hoja(Canvas c,
-    {Color papel = Colors.white,
-    Color franja = const Color(0xFFE3E4FD),
-    Color anillas = Colors.white,
-    Color check = const Color(0xFF5156DB),
-    bool sombra = true}) {
-  // Sombra suave bajo la hoja.
-  final h = RRect.fromLTRBR(262, 252, 762, 772, const Radius.circular(112));
-  if (sombra) {
-    c.drawRRect(
-      h.shift(const Offset(0, 18)),
-      Paint()
-        ..color = const Color(0xFF1E2080).withValues(alpha: 0.28)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 36),
-    );
-  }
-  c.drawRRect(h, Paint()..color = papel);
+/// El símbolo: una hoja de calendario con dos anillas (separadas por un hueco) y un check.
+/// Ocupa casi todo el lienzo; [escala] lo encoge hacia el centro.
+void simbolo(Canvas c, {required Paint cuerpo, required Paint anillas, required Color check, double escala = 1}) {
   c.save();
-  c.clipRRect(h);
-  c.drawRect(const Rect.fromLTRB(262, 252, 762, 382), Paint()..color = franja);
+  c.translate(t / 2, t / 2);
+  c.scale(escala);
+  c.translate(-t / 2, -t / 2 - 3);
+  c.saveLayer(const Rect.fromLTWH(-t, -t, 3 * t, 3 * t), Paint());
+
+  final hoja = RRect.fromLTRBR(150, 236, 874, 900, const Radius.circular(176));
+  c.drawRRect(hoja, cuerpo);
+
+  // Brillo suave en la mitad de arriba: da algo de volumen sin recargar.
+  c.save();
+  c.clipRRect(hoja);
+  c.drawRect(
+    const Rect.fromLTRB(150, 236, 874, 560),
+    Paint()
+      ..shader = ui.Gradient.linear(const Offset(0, 236), const Offset(0, 560),
+          [Colors.white.withValues(alpha: 0.14), Colors.white.withValues(alpha: 0)]),
+  );
   c.restore();
-  // Dos anillas.
-  for (final x in [402.0, 622.0]) {
-    c.drawRRect(RRect.fromLTRBR(x - 22, 212, x + 22, 300, const Radius.circular(22)), Paint()..color = anillas);
+
+  // Anillas con un hueco transparente alrededor.
+  for (final x in [362.0, 662.0]) {
+    final anilla = RRect.fromLTRBR(x - 40, 130, x + 40, 340, const Radius.circular(40));
+    c.drawRRect(anilla.inflate(30), Paint()..blendMode = BlendMode.clear);
+    c.drawRRect(anilla, anillas);
   }
+
   // Check.
   c.drawPath(
     Path()
-      ..moveTo(392, 572)
-      ..lineTo(478, 652)
-      ..lineTo(636, 488),
+      ..moveTo(366, 596)
+      ..lineTo(474, 700)
+      ..lineTo(670, 498),
     Paint()
       ..color = check
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 56
+      ..strokeWidth = 84
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round,
   );
+  c.restore();
+  c.restore();
 }
 
-/// iOS modo oscuro: fondo transparente (iOS pone el suyo oscuro) y hoja índigo.
-void agendaOscuro(Canvas c) => hoja(c,
-    papel: const Color(0xFF6E73F5),
-    franja: const Color(0xFF9A9EFF),
-    anillas: const Color(0xFF9A9EFF),
-    check: Colors.white,
-    sombra: false);
+/// iPhone (y Android): fondo verde azulado y el símbolo en blanco con el check del color de la app.
+void agenda(Canvas c) {
+  c.drawRect(
+    const Rect.fromLTWH(0, 0, t, t),
+    Paint()..shader = ui.Gradient.linear(Offset.zero, const Offset(t, t), const [Color(0xFF2CC3AC), Color(0xFF0A6F65)]),
+  );
+  simbolo(c, cuerpo: Paint()..color = Colors.white, anillas: Paint()..color = Colors.white, check: medio, escala: 0.6);
+}
+
+/// iOS modo oscuro: fondo transparente (iOS pone el suyo oscuro) y el símbolo de color.
+void agendaOscuro(Canvas c) =>
+    simbolo(c, cuerpo: degradado(), anillas: Paint()..color = claro, check: Colors.white, escala: 0.6);
 
 /// iOS tintado: en escala de grises sobre negro; iOS lo colorea con el tono elegido.
 void agendaTintado(Canvas c) {
   c.drawRect(const Rect.fromLTWH(0, 0, t, t), Paint()..color = Colors.black);
-  hoja(c,
-      papel: Colors.white,
-      franja: const Color(0xFFBDBDBD),
-      anillas: Colors.white,
-      check: Colors.black,
-      sombra: false);
+  simbolo(c, cuerpo: Paint()..color = Colors.white, anillas: Paint()..color = Colors.white, check: Colors.black, escala: 0.6);
 }
 
-/// Windows: esquinas redondeadas y un poco de margen, como los iconos de Windows 11.
-void agendaWindows(Canvas c) {
-  const m = 40.0;
-  final forma = RRect.fromLTRBR(m, m, t - m, t - m, const Radius.circular(210));
-  c.save();
-  c.clipRRect(forma);
-  c.drawRect(const Rect.fromLTWH(0, 0, t, t), fondo());
-  hoja(c);
-  c.restore();
-}
+/// Windows: solo el símbolo, sin fondo (como los iconos de Obsidian o Spotify en la barra de tareas).
+void agendaWindows(Canvas c) =>
+    simbolo(c, cuerpo: degradado(), anillas: Paint()..color = claro, check: Colors.white, escala: 0.98);
 
 Future<void> guardar(String app, void Function(Canvas) dibujar, [String nombre = 'icono']) async {
   final rec = ui.PictureRecorder();
