@@ -12,9 +12,11 @@ Future<void> lanzarApp({
   required String nombre,
   required List<EspecTabla> tablas,
   required Widget app,
+  List<EspecTabla>? conAvisos,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
-  final nucleo = await Nucleo.abrir(nombre: nombre, tablas: tablas);
+  Config.vueltaIos = 'com.misapps.$nombre://login-callback';
+  final nucleo = await Nucleo.abrir(nombre: nombre, tablas: tablas, conAvisos: conAvisos);
   final tema = await TemaElegido.leer();
   final calendarios = await PrefsCalendarios.leer();
   runApp(ProviderScope(

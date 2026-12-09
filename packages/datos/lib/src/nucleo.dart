@@ -25,17 +25,20 @@ abstract final class Config {
   static bool get conServidor => supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
 
   /// Vuelta del acceso con Google. Las dos deben estar en Supabase → Authentication → URL Configuration.
-  static const vueltaIos = 'com.misapps.agenda://login-callback';
+  /// Cada app tiene la suya (`com.misapps.<app>://login-callback`); la pone lanzarApp.
+  static String vueltaIos = 'com.misapps.agenda://login-callback';
   static const puertoWindows = 53682;
   static const vueltaWindows = 'http://127.0.0.1:$puertoWindows/';
 }
 
 /// Punto de entrada a datos, sesión y sincronización de una app.
 class Nucleo extends ChangeNotifier {
-  Nucleo._(this.db, this.tablas, this.cliente, this.avisos) {
+  Nucleo._(this.db, this.tablas, this.cliente, this.avisos, [List<EspecTabla>? conAvisos])
+      : conAvisos = conAvisos ?? tablas {
     notas = RepoNotas(db, alCambiar: _cambioLocal);
-    recordatorios = RepoRecordatorios(db, alCambiar: _cambioLocal, avisos: avisos);
-    eventos = RepoEventos(db, alCambiar: _cambioLocal, avisos: avisos);
+    recordatorios = RepoRecordatorios(db,
+        alCambiar: _cambioLocal, avisos: this.conAvisos.contains(especReminders) ? avisos : null);
+    eventos = RepoEventos(db, alCambiar: _cambioLocal, avisos: this.conAvisos.contains(especEvents) ? avisos : null);
   }
 
   /// Sin servidor ni avisos: solo para tests y capturas.
@@ -45,6 +48,10 @@ class Nucleo extends ChangeNotifier {
   final List<EspecTabla> tablas;
   final SupabaseClient? cliente;
   final Avisos? avisos;
+
+  /// Tablas cuyos avisos programa esta app (Calendario muestra recordatorios pero no los avisa:
+  /// de eso se encarga Recordatorios, como en Apple).
+  final List<EspecTabla> conAvisos;
 
   late final RepoNotas notas;
   late final RepoRecordatorios recordatorios;
@@ -64,7 +71,11 @@ class Nucleo extends ChangeNotifier {
   /// La app puede usarse: hay sesión o no hay servidor configurado.
   bool get listo => modoLocal || usuario != null;
 
-  static Future<Nucleo> abrir({required String nombre, required List<EspecTabla> tablas}) async {
+  static Future<Nucleo> abrir({
+    required String nombre,
+    required List<EspecTabla> tablas,
+    List<EspecTabla>? conAvisos,
+  }) async {
     Tiempo.iniciar();
     final db = BaseDatos(driftDatabase(name: nombre));
     SupabaseClient? cliente;
@@ -78,7 +89,7 @@ class Nucleo extends ChangeNotifier {
     } catch (e) {
       debugPrint('Avisos no disponibles: $e');
     }
-    final n = Nucleo._(db, tablas, cliente, avisos);
+    final n = Nucleo._(db, tablas, cliente, avisos, conAvisos);
     await n._arrancar();
     return n;
   }
@@ -142,8 +153,8 @@ class Nucleo extends ChangeNotifier {
     try {
       // Todos juntos: sincronizar() cancela los pendientes y programa los más próximos.
       await avisos?.sincronizar([
-        if (tablas.contains(especReminders)) ...await recordatorios.conAviso(),
-        if (tablas.contains(especEvents)) ...await eventos.conAviso(),
+        if (conAvisos.contains(especReminders)) ...await recordatorios.conAviso(),
+        if (conAvisos.contains(especEvents)) ...await eventos.conAviso(),
       ]);
     } catch (e) {
       debugPrint('No se pudieron programar avisos: $e');

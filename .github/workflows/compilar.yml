@@ -78,7 +78,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [agenda]
+        include:
+          - { app: agenda, nombre: Agenda }
+          - { app: calendario, nombre: Calendario }
+          - { app: recordatorios, nombre: Recordatorios }
+          - { app: notas, nombre: Notas }
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -105,11 +109,11 @@ jobs:
           $salida = (Resolve-Path salida).Path
           & $iscc /Q "/DVersion=$version" "/DOrigen=$origen" "/DSalida=$salida" "apps/${{ matrix.app }}/windows/instalador.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Get-Item salida/Agenda-Setup.exe
+          Get-Item "salida/${{ matrix.nombre }}-Setup.exe"
       - uses: actions/upload-artifact@v7
         with:
           name: windows-${{ matrix.app }}
-          path: salida/Agenda-Setup.exe
+          path: salida/${{ matrix.nombre }}-Setup.exe
           if-no-files-found: error
 
   ios:
@@ -118,7 +122,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [agenda]
+        include:
+          - { app: agenda, nombre: Agenda }
+          - { app: calendario, nombre: Calendario }
+          - { app: recordatorios, nombre: Recordatorios }
+          - { app: notas, nombre: Notas }
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -142,8 +150,8 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
         run: |
-          /usr/libexec/PlistBuddy -c "Add :AgendaServidor string ${SUPABASE_URL%/}" AgendaWidget/Info.plist
-          /usr/libexec/PlistBuddy -c "Print :AgendaServidor" AgendaWidget/Info.plist | grep -q '^https://'
+          /usr/libexec/PlistBuddy -c "Add :AgendaServidor string ${SUPABASE_URL%/}" ${{ matrix.nombre }}Widget/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :AgendaServidor" ${{ matrix.nombre }}Widget/Info.plist | grep -q '^https://'
       - name: Compilar sin firma
         working-directory: apps/${{ matrix.app }}
         env:
@@ -157,14 +165,15 @@ jobs:
         # Sideloadly vuelve a firmar con tu Apple ID al instalar.
         run: |
           app="apps/${{ matrix.app }}/build/ios/iphoneos/Runner.app"
-          test -d "$app/PlugIns/AgendaWidget.appex"
+          widget="${{ matrix.nombre }}Widget"
+          test -d "$app/PlugIns/$widget.appex"
           find "$app/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -exec codesign -f -s - {} \;
-          codesign -f -s - --entitlements "apps/${{ matrix.app }}/ios/AgendaWidget/AgendaWidget.entitlements" "$app/PlugIns/AgendaWidget.appex"
+          codesign -f -s - --entitlements "apps/${{ matrix.app }}/ios/$widget/$widget.entitlements" "$app/PlugIns/$widget.appex"
           codesign -f -s - --entitlements "apps/${{ matrix.app }}/ios/Runner/Runner.entitlements" "$app"
-          codesign -d --entitlements - "$app/PlugIns/AgendaWidget.appex" 2>/dev/null | grep -q group.com.misapps.agenda
+          codesign -d --entitlements - "$app/PlugIns/$widget.appex" 2>/dev/null | grep -q group.com.misapps.${{ matrix.app }}
       - name: Empaquetar .ipa
         run: |
-          nombre="$(echo ${{ matrix.app }} | awk '{print toupper(substr($0,1,1)) substr($0,2)}')"
+          nombre="${{ matrix.nombre }}"
           mkdir -p Payload
           cp -R "apps/${{ matrix.app }}/build/ios/iphoneos/Runner.app" Payload/
           zip -qry "$nombre.ipa" Payload
@@ -180,7 +189,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [agenda]
+        include:
+          - { app: agenda, nombre: Agenda }
+          - { app: calendario, nombre: Calendario }
+          - { app: recordatorios, nombre: Recordatorios }
+          - { app: notas, nombre: Notas }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v5
@@ -213,8 +226,7 @@ jobs:
           apk="apps/${{ matrix.app }}/build/app/outputs/flutter-apk/app-release.apk"
           firmador="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
           "$firmador" verify --print-certs "$apk" | grep -q "CN=Agenda"
-          nombre="$(echo ${{ matrix.app }} | awk '{print toupper(substr($0,1,1)) substr($0,2)}')"
-          cp "$apk" "$nombre.apk"
+          cp "$apk" "${{ matrix.nombre }}.apk"
       - name: Borrar la clave del disco
         if: always()
         run: rm -f apps/${{ matrix.app }}/android/firma.p12 apps/${{ matrix.app }}/android/key.properties
@@ -245,5 +257,5 @@ jobs:
           gh release delete ultima --yes --cleanup-tag || true
           gh release create ultima descargas/* \
             --title "Última versión ($(date -u +%Y-%m-%d) · ${GITHUB_SHA::7})" \
-            --notes "Compilado automáticamente desde ${GITHUB_SHA}. Agenda-Setup.exe = instalador de Windows. Agenda.ipa = iPhone (instalar con Sideloadly). Agenda.apk = Android." \
+            --notes "Compilado automáticamente desde ${GITHUB_SHA}. Agenda (todo en una) o Calendario, Recordatorios y Notas por separado (misma cuenta y mismos datos). *-Setup.exe = instaladores de Windows. *.ipa = iPhone (instalar con Sideloadly). *.apk = Android." \
             --latest
