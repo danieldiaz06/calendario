@@ -1,7 +1,6 @@
 # PENDIENTE (lo que depende de ti)
 
 ## Apps separadas (Calendario, Recordatorios y Notas): prueba
-- **Subir el conector nuevo al servidor** (para los widgets de Recordatorios y Notas): escribe en Claude Code `! npx supabase login`, entra con tu cuenta y pídeme «sube el conector». Mientras tanto esos dos widgets dirán «Abre … una vez»; el de Calendario y todo lo demás ya funcionan.
 - **iPhone con Apple ID gratuito**: como mucho 3 apps instaladas a la vez con Sideloadly. Para probar las tres, desinstala Agenda mientras tanto (tus datos están en la cuenta). Cada app con su widget gasta 2 de los 10 App ID por semana: las tres juntas son 6.
 - Si tienes Agenda y las separadas a la vez, los avisos te llegarán dos veces (de Agenda y de Calendario/Recordatorios).
 - **Entrar con Google** en las apps separadas del iPhone y Android: añade en supabase.com → proyecto «mis-apps» → Authentication → URL Configuration → Redirect URLs: `com.misapps.calendario://login-callback`, `com.misapps.recordatorios://login-callback` y `com.misapps.notas://login-callback`. Con email y contraseña funciona sin hacer nada. En Windows también funciona sin hacer nada.
