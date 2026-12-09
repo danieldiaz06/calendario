@@ -220,7 +220,13 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-        run: flutter build apk --release --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+        # Gradle a veces falla al descargar dependencias en GitHub: se reintenta hasta 3 veces.
+        run: |
+          for intento in 1 2 3; do
+            flutter build apk --release --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" && exit 0
+            echo "Fallo en el intento $intento; reintentando..."; sleep 20
+          done
+          exit 1
       - name: Comprobar la firma
         run: |
           apk="apps/${{ matrix.app }}/build/app/outputs/flutter-apk/app-release.apk"
