@@ -21,6 +21,11 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
     if (!(Platform.isIOS || Platform.isWindows || Platform.isMacOS || Platform.isAndroid)) return;
     final nombre = nombreApp[0].toUpperCase() + nombreApp.substring(1);
     await _plugin.initialize(
+      // Tocar un aviso en Windows enseña la ventana (la app puede estar oculta en la bandeja).
+      onDidReceiveNotificationResponse: (r) {
+        // Los botones «Cerrar» y «Parar» solo quitan el aviso.
+        if (r.notificationResponseType == NotificationResponseType.selectedNotification) _mostrarVentana();
+      },
       settings: InitializationSettings(
         android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
         iOS: const DarwinInitializationSettings(),
@@ -39,6 +44,32 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
           ?.requestNotificationsPermission();
     }
     _listo = true;
+  }
+
+  /// Quita los avisos programados que aún no han salido (no los que ya están en pantalla).
+  Future<void> _cancelarPendientes() async {
+    try {
+      if (Platform.isWindows) {
+        // En Windows no existe cancelAllPendingNotifications (y cancelAll quitaría también
+        // la alarma que esté sonando): se quitan uno a uno.
+        for (final p in await _plugin.pendingNotificationRequests()) {
+          await _plugin.cancel(id: p.id);
+        }
+      } else {
+        await _plugin.cancelAllPendingNotifications();
+      }
+    } catch (e) {
+      debugPrint('No se pudieron quitar los avisos pendientes: $e');
+    }
+  }
+
+  static Future<void> _mostrarVentana() async {
+    if (!Platform.isWindows) return;
+    try {
+      await const MethodChannel('misapps/ventana').invokeMethod<void>('mostrar');
+    } catch (_) {
+      // Las apps sin bandeja (Notas, Recordatorios) no tienen el canal: ya se abren solas.
+    }
   }
 
   static String _guid(String app) => switch (app) {
@@ -64,7 +95,11 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
         category: AndroidNotificationCategory.reminder),
     iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true, presentBanner: true),
     macOS: DarwinNotificationDetails(),
-    windows: WindowsNotificationDetails(),
+    // En Windows se queda en pantalla hasta cerrarlo, como los recordatorios del Mac.
+    windows: WindowsNotificationDetails(
+      scenario: WindowsNotificationScenario.reminder,
+      actions: [WindowsAction(content: 'Cerrar', arguments: 'cerrar')],
+    ),
   );
 
   /// En Windows, una alarma es una notificación que se queda en pantalla y repite el sonido.
@@ -158,9 +193,7 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
       }
     }
     previstos.sort((a, b) => a.$1.compareTo(b.$1));
-    try {
-      await _plugin.cancelAllPendingNotifications();
-    } catch (_) {}
+    await _cancelarPendientes();
     if (Platform.isIOS) await _alarmas.cancelarTodas();
     for (final p in previstos.take(_maximo)) {
       await programar(p.$2);

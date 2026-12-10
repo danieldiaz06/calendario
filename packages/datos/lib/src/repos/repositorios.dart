@@ -544,12 +544,18 @@ class RepoEventos extends RepoBase {
           .then((l) => l.length);
 
   /// Borra el calendario y manda sus eventos a la papelera.
-  Future<void> borrarCalendario(String id) async {
+  /// [sinPapelera]: los borra del todo (calendarios suscritos: sus eventos están en el enlace).
+  Future<void> borrarCalendario(String id, {bool sinPapelera = false}) async {
     final es = await (db.select(db.events)
           ..where((e) => e.calendarId.equals(id) & e.deletedAt.isNull() & e.trashedAt.isNull()))
         .get();
     for (final e in es) {
-      await borrar(e.id);
+      if (sinPapelera) {
+        await avisos?.cancelar(e.id);
+        await _tocar(db.events, e.id, {'deleted_at': (_ahora)});
+      } else {
+        await borrar(e.id);
+      }
     }
     await _tocar(db.calendars, id, {'deleted_at': (_ahora)});
   }

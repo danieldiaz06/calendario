@@ -3,17 +3,23 @@
 
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
+#include <flutter/method_channel.h>
+#include <flutter/encodable_value.h>
 
 #include <memory>
 
 #include "win32_window.h"
 
-// A window that does nothing but host a Flutter view.
+// Ventana de Calendario. Se queda en segundo plano (icono junto al reloj) para que
+// los avisos de eventos y recordatorios lleguen aunque la ventana esté cerrada.
 class FlutterWindow : public Win32Window {
  public:
-  // Creates a new FlutterWindow hosting a Flutter view running |project|.
-  explicit FlutterWindow(const flutter::DartProject& project);
+  // |oculta|: arranca sin enseñar la ventana (al iniciar Windows).
+  FlutterWindow(const flutter::DartProject& project, bool oculta);
   virtual ~FlutterWindow();
+
+  // Mensaje que manda otra copia de la app para que esta se enseñe.
+  static UINT MensajeMostrar();
 
  protected:
   // Win32Window:
@@ -23,11 +29,17 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
-  // The project to run.
-  flutter::DartProject project_;
+  void Mostrar();
+  void Ocultar();
+  void PonerIconoBandeja();
+  void QuitarIconoBandeja();
+  void MenuBandeja();
 
-  // The Flutter instance hosted by this window.
+  flutter::DartProject project_;
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> canal_;
+  bool oculta_;
+  bool icono_puesto_ = false;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

@@ -60,6 +60,8 @@ jobs:
           deno-version: v2.x
       - run: deno test supabase/functions/asistente/
       - run: deno check supabase/functions/asistente/index.ts
+      - run: deno test supabase/functions/suscripciones/
+      - run: deno check supabase/functions/suscripciones/index.ts
       - uses: supabase/setup-cli@v3
         with:
           version: latest

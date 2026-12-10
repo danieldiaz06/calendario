@@ -55,7 +55,24 @@ Type: filesandordirs; Name: "{app}\data"
 Name: "{autoprograms}\Calendario"; Filename: "{app}\Calendario.exe"
 Name: "{autodesktop}\Calendario"; Filename: "{app}\Calendario.exe"; Tasks: escritorio
 
+[Registry]
+; Arranca con Windows, oculto junto al reloj, para que los avisos lleguen con la ventana cerrada.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Calendario"; ValueData: """{app}\Calendario.exe"" --segundo-plano"; Flags: uninsdeletevalue
+
 [Run]
 ; Windows guarda los iconos en caché: así la barra de tareas y el escritorio enseñan el nuevo.
 Filename: "{sys}\ie4uinit.exe"; Parameters: "-show"; Flags: runhidden waituntilterminated skipifdoesntexist
 Filename: "{app}\Calendario.exe"; Description: "Abrir Calendario"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{sys}\taskkill.exe"; Parameters: "/IM Calendario.exe /F"; Flags: runhidden; RunOnceId: "CerrarCalendario"
+
+[Code]
+// Sigue abierta en segundo plano: se cierra antes de copiar los archivos nuevos.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Codigo: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM Calendario.exe /F', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
+  Result := '';
+end;

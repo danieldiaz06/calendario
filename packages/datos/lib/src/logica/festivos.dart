@@ -7,9 +7,10 @@ import 'tiempo.dart';
 const idFestivos = '__festivos';
 const idDiasImportantes = '__importantes';
 
-/// Color (índice de la paleta) de cada calendario fijo: rojo y morado.
-const colorFestivos = 1;
-const colorDiasImportantes = 6;
+/// Color de cada calendario fijo: dos grises propios (pizarra y piedra) que no se pueden elegir,
+/// para no confundirlos con los calendarios del usuario. Ver colorElegible en packages/diseno.
+const colorFestivos = 100;
+const colorDiasImportantes = 101;
 
 class DiaEspecial {
   const DiaEspecial(this.fecha, this.nombre, {this.festivo = true});

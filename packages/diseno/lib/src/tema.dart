@@ -97,7 +97,20 @@ const coloresElegibles = <Color>[
   Color(0xFF8E8E93),
 ];
 
-Color colorElegible(int indice) => coloresElegibles[indice.clamp(0, coloresElegibles.length - 1)];
+/// Colores fijos de los calendarios incluidos (Festivos y Días importantes): grises neutros
+/// que no están entre los elegibles, para no confundirlos con los calendarios propios.
+const colorFijoFestivos = Color(0xFF7C8798); // pizarra
+const colorFijoImportantes = Color(0xFFA39A8B); // piedra
+
+/// Índices reservados para esos dos colores (fuera de [coloresElegibles]).
+const indiceColorFestivos = 100;
+const indiceColorImportantes = 101;
+
+Color colorElegible(int indice) => switch (indice) {
+      indiceColorFestivos => colorFijoFestivos,
+      indiceColorImportantes => colorFijoImportantes,
+      _ => coloresElegibles[indice.clamp(0, coloresElegibles.length - 1)],
+    };
 
 /// Espaciado: siempre múltiplos de 4.
 abstract final class Esp {
