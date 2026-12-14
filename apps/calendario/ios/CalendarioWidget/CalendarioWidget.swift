@@ -7,7 +7,7 @@ import WidgetKit
 // Widget de la app Calendario (el mismo que el "Hoy" de Agenda), con el aspecto del widget Calendario de Apple:
 // - pequeño: fecha y lo siguiente;
 // - mediano: hoy a la izquierda y los próximos días a la derecha;
-// - grande: rejilla de horas de hoy y los dos días siguientes, como la vista Semana del PC.
+// - grande: rejilla de horas de hoy, con los bloques como en la vista Semana del PC.
 // Los datos salen de la carpeta compartida con la app (agenda.json) o, si se ha pegado el enlace
 // del widget en «Editar widget», del servidor (así funciona aunque Sideloadly no active el App Group).
 // El widget calcula él mismo qué toca en cada momento.
@@ -623,7 +623,7 @@ struct VistaHoy: View {
     default:
       // Grande: rejilla de horas como la vista Semana del PC.
       if ok {
-        Semana(items: items, ahora: ahora, dias: 3)
+        Semana(items: items, ahora: ahora, dias: 1)
       } else {
         VStack(alignment: .leading, spacing: 10) {
           CabeceraLarga(fecha: ahora)
