@@ -7,7 +7,7 @@ import WidgetKit
 // Widget de la app Calendario (el mismo que el "Hoy" de Agenda), con el aspecto del widget Calendario de Apple:
 // - pequeño: fecha y lo siguiente;
 // - mediano: hoy a la izquierda y los próximos días a la derecha;
-// - grande: rejilla de horas de hoy, con los bloques como en la vista Semana del PC.
+// - grande: rejilla de horas de hoy, con la estética del Calendario de iOS.
 // Los datos salen de la carpeta compartida con la app (agenda.json) o, si se ha pegado el enlace
 // del widget en «Editar widget», del servidor (así funciona aunque Sideloadly no active el App Group).
 // El widget calcula él mismo qué toca en cada momento.
@@ -161,14 +161,7 @@ enum Fechas {
   static let diaSemana = formato("EEEE")
   static let diaLargo = formato("EEEE, d MMM")
   static let mes = formato("LLLL")
-  static let diaCorto = formato("EEE")
-  static let mesCorto = formato("LLL")
   static let horaCero = formato("HH:mm")
-
-  /// "lun", "dic": sin el punto de las abreviaturas.
-  static func corto(_ f: DateFormatter, _ d: Date) -> String {
-    f.string(from: d).replacingOccurrences(of: ".", with: "")
-  }
 
   /// Inicio del día `n` días después del de `fecha`.
   static func dia(_ n: Int, desde fecha: Date) -> Date {
@@ -621,9 +614,9 @@ struct VistaHoy: View {
       }
 
     default:
-      // Grande: rejilla de horas como la vista Semana del PC.
+      // Grande: rejilla de horas de hoy.
       if ok {
-        Semana(items: items, ahora: ahora, dias: 1)
+        VistaDia(items: items, ahora: ahora)
       } else {
         VStack(alignment: .leading, spacing: 10) {
           CabeceraLarga(fecha: ahora)
@@ -659,7 +652,7 @@ struct CabeceraLarga: View {
   }
 }
 
-// MARK: - Rejilla de horas (grande, como la vista Semana del PC)
+// MARK: - Rejilla de horas (grande: hoy, con la estética del Calendario de iOS)
 
 /// Un evento con hora colocado en su día. `x` y `ancho` son fracciones del ancho de la columna:
 /// lo que se solapa se dibuja encima, un poco desplazado (como en el PC), y lo que empieza
@@ -701,20 +694,19 @@ func tramos(_ items: [Elemento], _ d0: Date) -> [Tramo] {
   return res
 }
 
-/// Horas que se ven: de la primera a la última de los días mostrados (y la hora actual si está cerca),
-/// así no se corta ningún evento. Al menos 6 horas.
-func rangoHoras(_ ceros: [Date], _ porDia: [[Tramo]], ahora: Date) -> (Int, Int) {
+/// Horas que se ven: desde una hora antes de ahora (o desde el primer evento, si empieza después)
+/// hasta el final del último evento del día, así no se corta ninguno. Al menos 6 horas.
+func rangoHoras(_ d0: Date, _ l: [Tramo], ahora: Date) -> (Int, Int) {
   var ini = 24.0, fin = 0.0
-  for (d0, l) in zip(ceros, porDia) {
-    for t in l {
-      ini = min(ini, t.a.timeIntervalSince(d0) / 3600)
-      fin = max(fin, t.b.timeIntervalSince(d0) / 3600)
-    }
+  for t in l {
+    ini = min(ini, t.a.timeIntervalSince(d0) / 3600)
+    fin = max(fin, t.b.timeIntervalSince(d0) / 3600)
   }
   if ini > fin { ini = 8; fin = 20 }
-  if let d0 = ceros.first {
-    let h = ahora.timeIntervalSince(d0) / 3600
-    if h >= ini - 3 && h < 24 { ini = min(ini, h); fin = max(fin, h + 0.5) }
+  let h = ahora.timeIntervalSince(d0) / 3600
+  if h >= 0 && h < 24 {
+    ini = max(min(ini, h), h - 1)
+    fin = max(fin, h + 1)
   }
   var a = max(0, Int(ini.rounded(.down)))
   var b = min(24, Int(fin.rounded(.up)))
@@ -722,160 +714,116 @@ func rangoHoras(_ ceros: [Date], _ porDia: [[Tramo]], ahora: Date) -> (Int, Int)
   return (a, b)
 }
 
-enum MedidaSemana {
-  static let horas: CGFloat = 30
-  static let cabecera: CGFloat = 22
-  static let todoDia: CGFloat = 17
-  static let margen: CGFloat = 6
-  static let minimo: CGFloat = 13
+enum MedidaDia {
+  static let horas: CGFloat = 42
+  static let todoDia: CGFloat = 24
+  static let margen: CGFloat = 8
+  static let minimo: CGFloat = 22
+  static let rojo = Color(hex: "#FF3B30")
 }
 
-struct Semana: View {
+/// Grande: el día de hoy en rejilla de horas, con la estética del Calendario de iOS.
+struct VistaDia: View {
   let items: [Elemento]
   let ahora: Date
-  let dias: Int
 
   var body: some View {
-    let ceros = (0..<dias).map { Fechas.dia($0, desde: ahora) }
-    let porDia = ceros.map { tramos(items, $0) }
-    let todoDia = ceros.map { d0 in delDia(items, d0).filter { esDeTodoElDia($0, d0) } }
-    let rango = rangoHoras(ceros, porDia, ahora: ahora)
-    VStack(spacing: 0) {
-      HStack(spacing: 0) {
-        Text(Fechas.corto(Fechas.mesCorto, ahora))
-          .font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
-          .frame(width: MedidaSemana.horas, alignment: .leading)
-        ForEach(0..<ceros.count, id: \.self) { i in
-          CabeceraDia(fecha: ceros[i], esHoy: i == 0).frame(maxWidth: .infinity)
-        }
-      }
-      .frame(height: MedidaSemana.cabecera)
-      if todoDia.contains(where: { !$0.isEmpty }) {
-        HStack(spacing: 0) {
-          Color.clear.frame(width: MedidaSemana.horas)
-          ForEach(0..<ceros.count, id: \.self) { i in
-            TodoDia(l: todoDia[i]).padding(.horizontal, 1.5).frame(maxWidth: .infinity)
-          }
-        }
-        .frame(height: MedidaSemana.todoDia)
-        .padding(.top, 2)
+    let d0 = Fechas.dia(0, desde: ahora)
+    let lista = tramos(items, d0)
+    let todoDia = delDia(items, d0).filter { esDeTodoElDia($0, d0) }
+    let rango = rangoHoras(d0, lista, ahora: ahora)
+    VStack(alignment: .leading, spacing: 8) {
+      CabeceraLarga(fecha: ahora)
+      if !todoDia.isEmpty {
+        TodoDia(l: todoDia).frame(height: MedidaDia.todoDia)
       }
       GeometryReader { g in
-        Rejilla(ceros: ceros, porDia: porDia, desde: rango.0, hasta: rango.1, ahora: ahora, tam: g.size)
+        Rejilla(d0: d0, tramos: lista, desde: rango.0, hasta: rango.1, ahora: ahora, tam: g.size)
       }
     }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
   }
 }
 
-/// "lun 14", con el número de hoy en rojo como en el PC.
-struct CabeceraDia: View {
-  let fecha: Date
-  let esHoy: Bool
-
-  var body: some View {
-    HStack(spacing: 4) {
-      Text(Fechas.corto(Fechas.diaCorto, fecha))
-        .font(.system(size: 12, weight: esHoy ? .semibold : .regular))
-        .foregroundStyle(esHoy ? Color.primary : Color.secondary)
-      Text("\(Fechas.calendario.component(.day, from: fecha))")
-        .font(.system(size: 12, weight: .semibold)).monospacedDigit()
-        .foregroundStyle(esHoy ? Color.white : Color.primary)
-        .padding(.horizontal, esHoy ? 4 : 0)
-        .padding(.vertical, esHoy ? 1 : 0)
-        .background(RoundedRectangle(cornerRadius: 4).fill(esHoy ? Color(hex: "#E5484D") : Color.clear))
-    }
-    .lineLimit(1)
-  }
-}
-
-/// Fila de "todo el día": el primero y, si hay más, "+N".
+/// Todo el día: hasta dos pastillas y, si hay más, "+N".
 struct TodoDia: View {
   let l: [Elemento]
   @Environment(\.colorScheme) private var esquema
 
   var body: some View {
-    HStack(spacing: 2) {
-      if let e = l.first {
-        HStack(spacing: 3) {
+    HStack(spacing: 6) {
+      ForEach(Array(l.prefix(2).enumerated()), id: \.offset) { _, e in
+        HStack(spacing: 5) {
           if e.esEvento {
-            Circle().fill(e.color).frame(width: 6, height: 6)
+            Circle().fill(e.color).frame(width: 8, height: 8)
           } else {
-            Circle().strokeBorder(e.color, lineWidth: 1.2).frame(width: 8, height: 8)
+            Circle().strokeBorder(e.color, lineWidth: 1.5).frame(width: 10, height: 10)
           }
-          Text(e.t).font(.system(size: 10, weight: .medium)).lineLimit(1)
+          Text(e.t).font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
           Spacer(minLength: 0)
         }
-        .padding(.horizontal, 4)
-        .frame(maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: 4).fill(e.color.opacity(e.esEvento ? (esquema == .dark ? 0.3 : 0.18) : 0.12)))
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
+          .fill(e.color.opacity(esquema == .dark ? 0.28 : 0.16)))
       }
-      if l.count > 1 {
-        Text("+\(l.count - 1)").font(.system(size: 9, weight: .medium)).foregroundStyle(.secondary)
+      if l.count > 2 {
+        Text("+\(l.count - 2)").font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
       }
-      Spacer(minLength: 0)
     }
   }
 }
 
 struct Rejilla: View {
-  let ceros: [Date]
-  let porDia: [[Tramo]]
+  let d0: Date
+  let tramos: [Tramo]
   let desde: Int
   let hasta: Int
   let ahora: Date
   let tam: CGSize
 
-  private var x0: CGFloat { MedidaSemana.horas }
-  private var m: CGFloat { MedidaSemana.margen }
+  private var x0: CGFloat { MedidaDia.horas }
+  private var m: CGFloat { MedidaDia.margen }
   private var altoHora: CGFloat { (tam.height - 2 * m) / CGFloat(max(hasta - desde, 1)) }
-  private var anchoDia: CGFloat { (tam.width - x0) / CGFloat(max(ceros.count, 1)) }
+  private var inicio: Date { d0.addingTimeInterval(Double(desde) * 3600) }
 
-  private func y(_ d: Date, _ d0: Date) -> CGFloat {
+  private func y(_ d: Date) -> CGFloat {
     m + CGFloat(d.timeIntervalSince(d0) / 3600 - Double(desde)) * altoHora
   }
 
   var body: some View {
-    let paso = altoHora < 15 ? 2 : 1
+    let paso = altoHora < 18 ? 2 : 1
     let horas = Array(stride(from: desde, through: hasta, by: paso))
-    let yAhora = ceros.first.map { y(ahora, $0) } ?? -100
+    let yAhora = y(ahora)
     let ahoraVisible = yAhora >= m && yAhora <= tam.height - m
+    let ancho = tam.width - x0
     ZStack(alignment: .topLeading) {
       ForEach(horas, id: \.self) { h in
         let yy = m + CGFloat(h - desde) * altoHora
-        Rectangle().fill(Color.secondary.opacity(0.22))
-          .frame(width: tam.width - x0, height: 0.5)
+        Rectangle().fill(Color.secondary.opacity(0.25))
+          .frame(width: ancho, height: 0.5)
           .offset(x: x0, y: yy)
         Text(String(format: "%02d:00", h % 24))
-          .font(.system(size: 9, weight: .medium)).monospacedDigit()
+          .font(.system(size: 11, weight: .medium)).monospacedDigit()
           .foregroundStyle(.secondary)
-          .frame(width: x0 - 2, height: 12, alignment: .leading)
-          .offset(y: yy - 6)
+          .frame(width: x0 - 6, height: 14, alignment: .leading)
+          .offset(y: yy - 7)
       }
-      ForEach(0..<ceros.count, id: \.self) { i in
-        Rectangle().fill(Color.secondary.opacity(0.22))
-          .frame(width: 0.5, height: tam.height)
-          .offset(x: x0 + anchoDia * CGFloat(i))
-      }
-      ForEach(0..<ceros.count, id: \.self) { i in
-        ForEach(porDia[i]) { t in
-          let y0 = y(t.a, ceros[i])
-          let alto = max(y(t.b, ceros[i]) - y0 - 1, MedidaSemana.minimo)
-          let util = anchoDia - 3
-          BloqueSemana(e: t.e, alto: alto)
-            .frame(width: util * CGFloat(t.ancho), height: alto)
-            .offset(x: x0 + anchoDia * CGFloat(i) + 1.5 + util * CGFloat(t.x), y: y0)
-        }
+      ForEach(tramos.filter { $0.b > inicio }) { t in
+        let y0 = y(max(t.a, inicio))
+        let alto = max(y(t.b) - y0 - 2, MedidaDia.minimo)
+        let util = ancho - 2
+        BloqueDia(e: t.e, alto: alto)
+          .frame(width: util * CGFloat(t.ancho), height: alto)
+          .offset(x: x0 + 2 + util * CGFloat(t.x), y: y0 + 1)
       }
       if ahoraVisible {
-        Rectangle().fill(Color.secondary.opacity(0.45))
-          .frame(width: tam.width - x0, height: 0.5)
-          .offset(x: x0, y: yAhora)
-        Rectangle().fill(Color.primary)
-          .frame(width: anchoDia, height: 1.5)
+        Rectangle().fill(MedidaDia.rojo)
+          .frame(width: ancho, height: 1.5)
           .offset(x: x0, y: yAhora - 0.75)
-        Circle().fill(Color.primary)
-          .frame(width: 6, height: 6)
-          .offset(x: x0 - 3, y: yAhora - 3)
+        Circle().fill(MedidaDia.rojo)
+          .frame(width: 8, height: 8)
+          .offset(x: x0 - 4, y: yAhora - 4)
       }
     }
     .frame(width: tam.width, height: tam.height, alignment: .topLeading)
@@ -883,9 +831,9 @@ struct Rejilla: View {
   }
 }
 
-/// Bloque como los del PC: fondo teñido, barra de color a la izquierda, título y horas en el color del calendario.
-/// Si es corto, todo en una línea ("Comida 15:00"). Los recordatorios con hora, en una franja con su círculo.
-struct BloqueSemana: View {
+/// Bloque al estilo del Calendario de iOS: fondo teñido, barra de color, título y horas en el color.
+/// Si es corto, todo en una línea. Los recordatorios con hora, en una franja con su círculo.
+struct BloqueDia: View {
   let e: Elemento
   let alto: CGFloat
   @Environment(\.colorScheme) private var esquema
@@ -893,54 +841,56 @@ struct BloqueSemana: View {
   var body: some View {
     let oscuro = esquema == .dark
     let base = oscuro ? Color.black : Color.white
-    let inicio = e.inicio.map { Fechas.horaCero.string(from: $0) } ?? ""
+    let forma = RoundedRectangle(cornerRadius: 7, style: .continuous)
     if e.esEvento {
-      let rango = e.termina.map { "\(inicio) – \(Fechas.horaCero.string(from: $0))" } ?? inicio
+      let rango = textoHora(e) ?? ""
       HStack(spacing: 0) {
-        Rectangle().fill(e.color).frame(width: 2.5)
+        Rectangle().fill(e.color).frame(width: 3.5)
         Group {
-          if alto >= 24 {
-            VStack(alignment: .leading, spacing: 0) {
-              Text(e.t).font(.system(size: 10.5, weight: .semibold)).lineLimit(alto >= 40 ? 2 : 1)
-              Text(rango).font(.system(size: 9.5)).monospacedDigit().lineLimit(1).opacity(0.8)
+          if alto >= 38 {
+            VStack(alignment: .leading, spacing: 1) {
+              Text(e.t).font(.system(size: 14, weight: .semibold)).lineLimit(alto >= 56 ? 2 : 1)
+              Text(rango).font(.system(size: 12)).monospacedDigit().lineLimit(1).opacity(0.8)
             }
-            .padding(.top, 2)
+            .padding(.top, 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
           } else {
-            HStack(spacing: 3) {
-              Text(e.t).font(.system(size: 10, weight: .semibold)).lineLimit(1)
-              Text(inicio).font(.system(size: 9)).monospacedDigit().lineLimit(1).opacity(0.75)
+            HStack(spacing: 6) {
+              Text(e.t).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+              Text(rango).font(.system(size: 12)).monospacedDigit().lineLimit(1).opacity(0.8)
+              Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
           }
         }
         .minimumScaleFactor(0.85)
         .foregroundStyle(e.color)
-        .brightness(oscuro ? 0.28 : -0.28)
-        .padding(.leading, 3)
-        .padding(.trailing, 2)
+        .brightness(oscuro ? 0.3 : -0.3)
+        .padding(.leading, 6)
+        .padding(.trailing, 4)
       }
       .background(ZStack {
         base
-        e.color.opacity(oscuro ? 0.32 : 0.18)
+        e.color.opacity(oscuro ? 0.3 : 0.17)
       })
-      .clipShape(RoundedRectangle(cornerRadius: 4))
-      .overlay(RoundedRectangle(cornerRadius: 4).stroke(base, lineWidth: 1))
+      .clipShape(forma)
+      .overlay(forma.stroke(base, lineWidth: 1.5))
     } else {
-      HStack(spacing: 3) {
-        Circle().strokeBorder(e.color, lineWidth: 1.2).frame(width: 8, height: 8)
-        Text(inicio).font(.system(size: 9)).monospacedDigit().foregroundStyle(.secondary)
-        Text(e.t).font(.system(size: 10, weight: .medium)).foregroundStyle(.primary)
+      HStack(spacing: 6) {
+        Circle().strokeBorder(e.color, lineWidth: 1.5).frame(width: 11, height: 11)
+        Text(e.inicio.map { Fechas.hora.string(from: $0) } ?? "")
+          .font(.system(size: 12)).monospacedDigit().foregroundStyle(.secondary)
+        Text(e.t).font(.system(size: 13, weight: .semibold)).foregroundStyle(.primary)
         Spacer(minLength: 0)
       }
       .lineLimit(1)
-      .padding(.horizontal, 3)
-      .frame(height: min(alto, 15))
+      .padding(.horizontal, 7)
+      .frame(height: min(alto, MedidaDia.minimo))
       .background(ZStack {
         base
-        e.color.opacity(0.18)
+        e.color.opacity(oscuro ? 0.2 : 0.12)
       })
-      .clipShape(RoundedRectangle(cornerRadius: 4))
+      .clipShape(forma)
       .frame(maxHeight: .infinity, alignment: .top)
     }
   }
