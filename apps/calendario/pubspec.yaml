@@ -1,5 +1,5 @@
 name: calendario
-description: "Calendario: eventos y calendarios (la misma cuenta que Agenda)"
+description: "Calendario: eventos y calendarios"
 publish_to: none
 version: 1.0.0+1
 resolution: workspace
@@ -9,8 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  agenda:
-    path: ../agenda
+  pantallas:
+    path: ../../packages/pantallas
 dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
