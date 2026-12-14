@@ -811,9 +811,12 @@ struct Rejilla: View {
       }
       ForEach(tramos.filter { $0.b > inicio }) { t in
         let y0 = y(max(t.a, inicio))
-        let alto = max(y(t.b) - y0 - 2, MedidaDia.minimo)
+        // Se agranda hasta el mínimo solo si hay hueco: nunca invade el evento que empieza después.
+        let siguiente = tramos.filter { $0.a >= t.b }.map(\.a).min()
+        let tope = siguiente.map { y($0) - y0 - 2 } ?? .infinity
+        let alto = max(y(t.b) - y0 - 2, min(MedidaDia.minimo, tope))
         let util = ancho - 2
-        BloqueDia(e: t.e, alto: alto)
+        BloqueDia(e: t.e, alto: alto, tapa: t.x > 0)
           .frame(width: util * CGFloat(t.ancho), height: alto)
           .offset(x: x0 + 2 + util * CGFloat(t.x), y: y0 + 1)
       }
@@ -836,11 +839,14 @@ struct Rejilla: View {
 struct BloqueDia: View {
   let e: Elemento
   let alto: CGFloat
+  /// Va encima de otro evento: lleva fondo opaco para taparlo.
+  var tapa = false
   @Environment(\.colorScheme) private var esquema
 
   var body: some View {
     let oscuro = esquema == .dark
-    let base = oscuro ? Color.black : Color.white
+    let base = tapa ? (oscuro ? Color.black : Color.white) : Color.clear
+    let compacto = alto < 20
     let forma = RoundedRectangle(cornerRadius: 7, style: .continuous)
     if e.esEvento {
       let rango = textoHora(e) ?? ""
@@ -856,8 +862,8 @@ struct BloqueDia: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
           } else {
             HStack(spacing: 6) {
-              Text(e.t).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-              Text(rango).font(.system(size: 12)).monospacedDigit().lineLimit(1).opacity(0.8)
+              Text(e.t).font(.system(size: compacto ? 12 : 13, weight: .semibold)).lineLimit(1)
+              Text(rango).font(.system(size: compacto ? 11 : 12)).monospacedDigit().lineLimit(1).opacity(0.8)
               Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -874,7 +880,6 @@ struct BloqueDia: View {
         e.color.opacity(oscuro ? 0.3 : 0.17)
       })
       .clipShape(forma)
-      .overlay(forma.stroke(base, lineWidth: 1.5))
     } else {
       HStack(spacing: 6) {
         Circle().strokeBorder(e.color, lineWidth: 1.5).frame(width: 11, height: 11)
