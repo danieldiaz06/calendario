@@ -7,9 +7,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pruebas/pruebas.dart';
 
-import 'agenda_test.dart' show todos;
+import 'calendario_test.dart' as calendario;
+import 'notas_test.dart' as notas;
+import 'recordatorios_test.dart' as recordatorios;
 
-/// Las apps separadas (Calendario, Recordatorios y Notas) usan las pantallas de Agenda.
+/// Datos de ejemplo de las tres apps.
+Future<void> todos(Nucleo n) async {
+  await calendario.ejemplos(n);
+  await recordatorios.ejemplos(n);
+  await notas.ejemplos(n);
+}
+
+/// Las apps separadas (Calendario, Recordatorios y Notas) usan las pantallas de este paquete.
 void main() {
   setUpAll(prepararTiempo);
 
