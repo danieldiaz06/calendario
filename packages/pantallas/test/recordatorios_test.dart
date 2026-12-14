@@ -114,7 +114,7 @@ void main() {
         if (conCapturas) await capturar('recordatorios_${nombre}_1_inicio');
 
         if (ancho < 600) {
-          await tester.tap(find.descendant(of: find.byType(IndexedStack), matching: find.text('Hoy')));
+          await tester.tap(find.text('Hoy').first);
           await asentar(tester);
           sinErrores(tester);
           if (conCapturas) await capturar('recordatorios_${nombre}_2_hoy');
@@ -140,7 +140,7 @@ void main() {
       final n = await nucleoDePrueba(tester, tablasAgenda, datos: ejemplos);
       await tester.pumpWidget(envolver(n, const AppPrueba(InicioRecordatorios())));
       await asentar(tester);
-      await tester.tap(find.descendant(of: find.byType(IndexedStack), matching: find.text('Hoy')));
+      await tester.tap(find.text('Hoy').first);
       await asentar(tester);
       return n;
     }
