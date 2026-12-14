@@ -7,7 +7,7 @@ import WidgetKit
 // Widget de la app Calendario (el mismo que el "Hoy" de Agenda), con el aspecto del widget Calendario de Apple:
 // - pequeño: fecha y lo siguiente;
 // - mediano: hoy a la izquierda y los próximos días a la derecha;
-// - grande: lista tipo agenda (como Notion Calendar): hoy y los próximos días, cada evento a todo el ancho.
+// - grande: rejilla de horas de hoy y los dos días siguientes, como la vista Semana del PC.
 // Los datos salen de la carpeta compartida con la app (agenda.json) o, si se ha pegado el enlace
 // del widget en «Editar widget», del servidor (así funciona aunque Sideloadly no active el App Group).
 // El widget calcula él mismo qué toca en cada momento.
@@ -161,6 +161,14 @@ enum Fechas {
   static let diaSemana = formato("EEEE")
   static let diaLargo = formato("EEEE, d MMM")
   static let mes = formato("LLLL")
+  static let diaCorto = formato("EEE")
+  static let mesCorto = formato("LLL")
+  static let horaCero = formato("HH:mm")
+
+  /// "lun", "dic": sin el punto de las abreviaturas.
+  static func corto(_ f: DateFormatter, _ d: Date) -> String {
+    f.string(from: d).replacingOccurrences(of: ".", with: "")
+  }
 
   /// Inicio del día `n` días después del de `fecha`.
   static func dia(_ n: Int, desde fecha: Date) -> Date {
@@ -613,27 +621,17 @@ struct VistaHoy: View {
       }
 
     default:
-      // Grande: lista tipo agenda (como Notion Calendar), cada evento a todo el ancho.
-      VStack(alignment: .leading, spacing: 10) {
-        CabeceraLarga(fecha: ahora)
-        if !ok {
+      // Grande: rejilla de horas como la vista Semana del PC.
+      if ok {
+        Semana(items: items, ahora: ahora, dias: 3)
+      } else {
+        VStack(alignment: .leading, spacing: 10) {
+          CabeceraLarga(fecha: ahora)
           Aviso(lectura: entrada.lectura)
           Spacer(minLength: 0)
-        } else {
-          let grupos = proximos(7)
-          if resto.isEmpty {
-            VStack(alignment: .leading, spacing: Medida.separacion) {
-              Etiqueta(texto: "HOY")
-              Nada(texto: grupos.isEmpty ? "Sin eventos próximos" : "Nada más hoy")
-            }
-          }
-          GeometryReader { g in
-            let hoyG: [Grupo] = resto.isEmpty ? [] : [Grupo(titulo: "HOY", d0: hoy, elementos: resto)]
-            Columna(piezas: componer(hoyG + grupos, alto: g.size.height), ahora: ahora)
-          }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
   }
 }
@@ -657,6 +655,293 @@ struct CabeceraLarga: View {
           .font(.system(size: 13)).foregroundStyle(.secondary)
       }
       Spacer(minLength: 0)
+    }
+  }
+}
+
+// MARK: - Rejilla de horas (grande, como la vista Semana del PC)
+
+/// Un evento con hora colocado en su día. `x` y `ancho` son fracciones del ancho de la columna:
+/// lo que se solapa se dibuja encima, un poco desplazado (como en el PC), y lo que empieza
+/// casi a la vez se pone lado a lado.
+struct Tramo: Identifiable {
+  let id: Int
+  let e: Elemento
+  let a: Date
+  let b: Date
+  var x: Double
+  var ancho: Double
+}
+
+func tramos(_ items: [Elemento], _ d0: Date) -> [Tramo] {
+  let d1 = Fechas.dia(1, desde: d0)
+  let l: [(Elemento, Date, Date)] = delDia(items, d0).compactMap { e in
+    guard !esDeTodoElDia(e, d0), let i = e.inicio else { return nil }
+    let a = max(i, d0)
+    let fin = e.esEvento ? (e.termina ?? i.addingTimeInterval(1800)) : i.addingTimeInterval(1800)
+    return (e, a, max(min(fin, d1), a.addingTimeInterval(900)))
+  }.sorted { $0.1 != $1.1 ? $0.1 < $1.1 : $0.2 > $1.2 }
+  var res: [Tramo] = []
+  for (e, a, b) in l {
+    var t = Tramo(id: res.count, e: e, a: a, b: b, x: 0, ancho: 1)
+    let encima = res.indices.filter { res[$0].b > a }.max { res[$0].x < res[$1].x }
+    if let j = encima {
+      if a.timeIntervalSince(res[j].a) < 1800 && res[j].ancho > 0.4 {
+        let mitad = res[j].ancho / 2
+        res[j].ancho = mitad
+        t.x = res[j].x + mitad
+        t.ancho = mitad
+      } else {
+        t.x = min(res[j].x + 0.1, 0.5)
+        t.ancho = 1 - t.x
+      }
+    }
+    res.append(t)
+  }
+  return res
+}
+
+/// Horas que se ven: de la primera a la última de los días mostrados (y la hora actual si está cerca),
+/// así no se corta ningún evento. Al menos 6 horas.
+func rangoHoras(_ ceros: [Date], _ porDia: [[Tramo]], ahora: Date) -> (Int, Int) {
+  var ini = 24.0, fin = 0.0
+  for (d0, l) in zip(ceros, porDia) {
+    for t in l {
+      ini = min(ini, t.a.timeIntervalSince(d0) / 3600)
+      fin = max(fin, t.b.timeIntervalSince(d0) / 3600)
+    }
+  }
+  if ini > fin { ini = 8; fin = 20 }
+  if let d0 = ceros.first {
+    let h = ahora.timeIntervalSince(d0) / 3600
+    if h >= ini - 3 && h < 24 { ini = min(ini, h); fin = max(fin, h + 0.5) }
+  }
+  var a = max(0, Int(ini.rounded(.down)))
+  var b = min(24, Int(fin.rounded(.up)))
+  while b - a < 6 { if b < 24 { b += 1 } else { a -= 1 } }
+  return (a, b)
+}
+
+enum MedidaSemana {
+  static let horas: CGFloat = 30
+  static let cabecera: CGFloat = 22
+  static let todoDia: CGFloat = 17
+  static let margen: CGFloat = 6
+  static let minimo: CGFloat = 13
+}
+
+struct Semana: View {
+  let items: [Elemento]
+  let ahora: Date
+  let dias: Int
+
+  var body: some View {
+    let ceros = (0..<dias).map { Fechas.dia($0, desde: ahora) }
+    let porDia = ceros.map { tramos(items, $0) }
+    let todoDia = ceros.map { d0 in delDia(items, d0).filter { esDeTodoElDia($0, d0) } }
+    let rango = rangoHoras(ceros, porDia, ahora: ahora)
+    VStack(spacing: 0) {
+      HStack(spacing: 0) {
+        Text(Fechas.corto(Fechas.mesCorto, ahora))
+          .font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
+          .frame(width: MedidaSemana.horas, alignment: .leading)
+        ForEach(0..<ceros.count, id: \.self) { i in
+          CabeceraDia(fecha: ceros[i], esHoy: i == 0).frame(maxWidth: .infinity)
+        }
+      }
+      .frame(height: MedidaSemana.cabecera)
+      if todoDia.contains(where: { !$0.isEmpty }) {
+        HStack(spacing: 0) {
+          Color.clear.frame(width: MedidaSemana.horas)
+          ForEach(0..<ceros.count, id: \.self) { i in
+            TodoDia(l: todoDia[i]).padding(.horizontal, 1.5).frame(maxWidth: .infinity)
+          }
+        }
+        .frame(height: MedidaSemana.todoDia)
+        .padding(.top, 2)
+      }
+      GeometryReader { g in
+        Rejilla(ceros: ceros, porDia: porDia, desde: rango.0, hasta: rango.1, ahora: ahora, tam: g.size)
+      }
+    }
+  }
+}
+
+/// "lun 14", con el número de hoy en rojo como en el PC.
+struct CabeceraDia: View {
+  let fecha: Date
+  let esHoy: Bool
+
+  var body: some View {
+    HStack(spacing: 4) {
+      Text(Fechas.corto(Fechas.diaCorto, fecha))
+        .font(.system(size: 12, weight: esHoy ? .semibold : .regular))
+        .foregroundStyle(esHoy ? Color.primary : Color.secondary)
+      Text("\(Fechas.calendario.component(.day, from: fecha))")
+        .font(.system(size: 12, weight: .semibold)).monospacedDigit()
+        .foregroundStyle(esHoy ? Color.white : Color.primary)
+        .padding(.horizontal, esHoy ? 4 : 0)
+        .padding(.vertical, esHoy ? 1 : 0)
+        .background(RoundedRectangle(cornerRadius: 4).fill(esHoy ? Color(hex: "#E5484D") : Color.clear))
+    }
+    .lineLimit(1)
+  }
+}
+
+/// Fila de "todo el día": el primero y, si hay más, "+N".
+struct TodoDia: View {
+  let l: [Elemento]
+  @Environment(\.colorScheme) private var esquema
+
+  var body: some View {
+    HStack(spacing: 2) {
+      if let e = l.first {
+        HStack(spacing: 3) {
+          if e.esEvento {
+            Circle().fill(e.color).frame(width: 6, height: 6)
+          } else {
+            Circle().strokeBorder(e.color, lineWidth: 1.2).frame(width: 8, height: 8)
+          }
+          Text(e.t).font(.system(size: 10, weight: .medium)).lineLimit(1)
+          Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 4)
+        .frame(maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 4).fill(e.color.opacity(e.esEvento ? (esquema == .dark ? 0.3 : 0.18) : 0.12)))
+      }
+      if l.count > 1 {
+        Text("+\(l.count - 1)").font(.system(size: 9, weight: .medium)).foregroundStyle(.secondary)
+      }
+      Spacer(minLength: 0)
+    }
+  }
+}
+
+struct Rejilla: View {
+  let ceros: [Date]
+  let porDia: [[Tramo]]
+  let desde: Int
+  let hasta: Int
+  let ahora: Date
+  let tam: CGSize
+
+  private var x0: CGFloat { MedidaSemana.horas }
+  private var m: CGFloat { MedidaSemana.margen }
+  private var altoHora: CGFloat { (tam.height - 2 * m) / CGFloat(max(hasta - desde, 1)) }
+  private var anchoDia: CGFloat { (tam.width - x0) / CGFloat(max(ceros.count, 1)) }
+
+  private func y(_ d: Date, _ d0: Date) -> CGFloat {
+    m + CGFloat(d.timeIntervalSince(d0) / 3600 - Double(desde)) * altoHora
+  }
+
+  var body: some View {
+    let paso = altoHora < 15 ? 2 : 1
+    let horas = Array(stride(from: desde, through: hasta, by: paso))
+    let yAhora = ceros.first.map { y(ahora, $0) } ?? -100
+    let ahoraVisible = yAhora >= m && yAhora <= tam.height - m
+    ZStack(alignment: .topLeading) {
+      ForEach(horas, id: \.self) { h in
+        let yy = m + CGFloat(h - desde) * altoHora
+        Rectangle().fill(Color.secondary.opacity(0.22))
+          .frame(width: tam.width - x0, height: 0.5)
+          .offset(x: x0, y: yy)
+        Text(String(format: "%02d:00", h % 24))
+          .font(.system(size: 9, weight: .medium)).monospacedDigit()
+          .foregroundStyle(.secondary)
+          .frame(width: x0 - 2, height: 12, alignment: .leading)
+          .offset(y: yy - 6)
+      }
+      ForEach(0..<ceros.count, id: \.self) { i in
+        Rectangle().fill(Color.secondary.opacity(0.22))
+          .frame(width: 0.5, height: tam.height)
+          .offset(x: x0 + anchoDia * CGFloat(i))
+      }
+      ForEach(0..<ceros.count, id: \.self) { i in
+        ForEach(porDia[i]) { t in
+          let y0 = y(t.a, ceros[i])
+          let alto = max(y(t.b, ceros[i]) - y0 - 1, MedidaSemana.minimo)
+          let util = anchoDia - 3
+          BloqueSemana(e: t.e, alto: alto)
+            .frame(width: util * CGFloat(t.ancho), height: alto)
+            .offset(x: x0 + anchoDia * CGFloat(i) + 1.5 + util * CGFloat(t.x), y: y0)
+        }
+      }
+      if ahoraVisible {
+        Rectangle().fill(Color.secondary.opacity(0.45))
+          .frame(width: tam.width - x0, height: 0.5)
+          .offset(x: x0, y: yAhora)
+        Rectangle().fill(Color.primary)
+          .frame(width: anchoDia, height: 1.5)
+          .offset(x: x0, y: yAhora - 0.75)
+        Circle().fill(Color.primary)
+          .frame(width: 6, height: 6)
+          .offset(x: x0 - 3, y: yAhora - 3)
+      }
+    }
+    .frame(width: tam.width, height: tam.height, alignment: .topLeading)
+    .clipped()
+  }
+}
+
+/// Bloque como los del PC: fondo teñido, barra de color a la izquierda, título y horas en el color del calendario.
+/// Si es corto, todo en una línea ("Comida 15:00"). Los recordatorios con hora, en una franja con su círculo.
+struct BloqueSemana: View {
+  let e: Elemento
+  let alto: CGFloat
+  @Environment(\.colorScheme) private var esquema
+
+  var body: some View {
+    let oscuro = esquema == .dark
+    let base = oscuro ? Color.black : Color.white
+    let inicio = e.inicio.map { Fechas.horaCero.string(from: $0) } ?? ""
+    if e.esEvento {
+      let rango = e.termina.map { "\(inicio) – \(Fechas.horaCero.string(from: $0))" } ?? inicio
+      HStack(spacing: 0) {
+        Rectangle().fill(e.color).frame(width: 2.5)
+        Group {
+          if alto >= 24 {
+            VStack(alignment: .leading, spacing: 0) {
+              Text(e.t).font(.system(size: 10.5, weight: .semibold)).lineLimit(alto >= 40 ? 2 : 1)
+              Text(rango).font(.system(size: 9.5)).monospacedDigit().lineLimit(1).opacity(0.8)
+            }
+            .padding(.top, 2)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+          } else {
+            HStack(spacing: 3) {
+              Text(e.t).font(.system(size: 10, weight: .semibold)).lineLimit(1)
+              Text(inicio).font(.system(size: 9)).monospacedDigit().lineLimit(1).opacity(0.75)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+          }
+        }
+        .minimumScaleFactor(0.85)
+        .foregroundStyle(e.color)
+        .brightness(oscuro ? 0.28 : -0.28)
+        .padding(.leading, 3)
+        .padding(.trailing, 2)
+      }
+      .background(ZStack {
+        base
+        e.color.opacity(oscuro ? 0.32 : 0.18)
+      })
+      .clipShape(RoundedRectangle(cornerRadius: 4))
+      .overlay(RoundedRectangle(cornerRadius: 4).stroke(base, lineWidth: 1))
+    } else {
+      HStack(spacing: 3) {
+        Circle().strokeBorder(e.color, lineWidth: 1.2).frame(width: 8, height: 8)
+        Text(inicio).font(.system(size: 9)).monospacedDigit().foregroundStyle(.secondary)
+        Text(e.t).font(.system(size: 10, weight: .medium)).foregroundStyle(.primary)
+        Spacer(minLength: 0)
+      }
+      .lineLimit(1)
+      .padding(.horizontal, 3)
+      .frame(height: min(alto, 15))
+      .background(ZStack {
+        base
+        e.color.opacity(0.18)
+      })
+      .clipShape(RoundedRectangle(cornerRadius: 4))
+      .frame(maxHeight: .infinity, alignment: .top)
     }
   }
 }
