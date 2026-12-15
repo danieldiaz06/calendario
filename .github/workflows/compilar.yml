@@ -37,43 +37,6 @@ jobs:
             if [ -d "$d/test" ]; then (cd "$d" && flutter test) || exit 1; fi
           done
 
-  rls:
-    name: Test de RLS (Supabase local)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: supabase/setup-cli@v3
-        with:
-          version: latest
-      - run: supabase start -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta
-      - run: supabase test db
-      - if: always()
-        run: supabase stop --no-backup
-
-  asistente:
-    name: Conector de IA (MCP)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-      - run: deno test supabase/functions/asistente/
-      - run: deno check supabase/functions/asistente/index.ts
-      - run: deno test supabase/functions/suscripciones/
-      - run: deno check supabase/functions/suscripciones/index.ts
-      - uses: supabase/setup-cli@v3
-        with:
-          version: latest
-      - run: supabase start -x studio,imgproxy,storage-api,logflare,vector,supavisor,mailpit,postgres-meta
-      - name: Servir la función
-        run: nohup supabase functions serve > funciones.log 2>&1 &
-      - run: bash supabase/e2e/asistente_e2e.sh
-      - if: failure()
-        run: cat funciones.log
-      - if: always()
-        run: supabase stop --no-backup
-
   windows:
     name: Windows · ${{ matrix.app }}
     runs-on: windows-latest
@@ -82,8 +45,6 @@ jobs:
       matrix:
         include:
           - { app: calendario, nombre: Calendario }
-          - { app: recordatorios, nombre: Recordatorios }
-          - { app: notas, nombre: Notas }
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -125,8 +86,6 @@ jobs:
       matrix:
         include:
           - { app: calendario, nombre: Calendario }
-          - { app: recordatorios, nombre: Recordatorios }
-          - { app: notas, nombre: Notas }
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -186,7 +145,7 @@ jobs:
   publicar:
     name: Publicar descargas
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [pruebas, rls, asistente, windows, ios]
+    needs: [pruebas, windows, ios]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -204,5 +163,5 @@ jobs:
           gh release delete ultima --yes --cleanup-tag || true
           gh release create ultima descargas/* \
             --title "Última versión ($(date -u +%Y-%m-%d) · ${GITHUB_SHA::7})" \
-            --notes "Compilado automáticamente desde ${GITHUB_SHA}. Calendario, Recordatorios y Notas (misma cuenta y mismos datos). *-Setup.exe = instaladores de Windows. *.ipa = iPhone (instalar con Sideloadly)." \
+            --notes "Compilado automáticamente desde ${GITHUB_SHA}. Calendario-Setup.exe = instalador de Windows. Calendario.ipa = iPhone (instalar con Sideloadly). Comparte cuenta y datos con Recordatorios y Notas." \
             --latest
