@@ -20,11 +20,14 @@ Future<void> todos(Nucleo n) async {
 
 /// Las apps separadas (Calendario, Recordatorios y Notas) usan las pantallas de este paquete.
 void main() {
-  setUpAll(prepararTiempo);
+  setUpAll(() async {
+    prepararTiempo();
+    if (conCapturas) await cargarFuentes();
+  });
 
-  Future<void> abrir(WidgetTester tester, AppSeparada app, {double ancho = 390, double alto = 844}) async {
-    pantalla(tester, ancho: ancho, alto: alto);
-    final n = await nucleoDePrueba(tester, app.tablas, datos: todos);
+  Future<void> abrir(WidgetTester tester, AppSeparada app, {double ancho = 390, double alto = 844, bool oscuro = false, Future<void> Function(Nucleo n) datos = todos}) async {
+    pantalla(tester, ancho: ancho, alto: alto, oscuro: oscuro);
+    final n = await nucleoDePrueba(tester, app.tablas, datos: datos);
     await tester.pumpWidget(envolver(n, AppSola(app: app)));
     await asentar(tester);
   }
@@ -50,6 +53,22 @@ void main() {
       expect(find.text('Recordatorios'), findsNothing);
       sinErrores(tester);
     });
+  }
+
+  // Capturas de cada app tal como se abre (las del README salen de aquí).
+  // Cada una solo con sus datos de ejemplo, para que no salgan repetidos.
+  for (final (app, nombre, datos) in [
+    (AppSeparada.calendario, 'calendario', calendario.ejemplos),
+    (AppSeparada.recordatorios, 'recordatorios', recordatorios.ejemplos),
+    (AppSeparada.notas, 'notas', notas.ejemplos),
+  ]) {
+    for (final (ancho, alto) in [(1440.0, 900.0), (390.0, 844.0)]) {
+      testWidgets('$nombre a ${ancho.toInt()} px en oscuro sin desbordes', (tester) async {
+        await abrir(tester, app, ancho: ancho, alto: alto, oscuro: true, datos: datos);
+        sinErrores(tester);
+        if (conCapturas) await capturar('app_${nombre}_${ancho.toInt()}_oscuro');
+      });
+    }
   }
 
   testWidgets('en el iPhone, Notas abre en «Todas las notas» y deslizando se vuelve a las carpetas', (tester) async {
