@@ -4,7 +4,7 @@
 
 <p align="center">Events and calendars on iPhone and Windows, offline-first and synced to my account.</p>
 
-<p align="center"><i>Calendario</i> is Spanish for calendar. Part of my app family (Calendario, Recordatorios, Notas, Música, Archivos, Dock, Reloj, Juegos): each app is independent, all share one style and icon design.</p>
+<p align="center"><i>Calendario</i> is Spanish for calendar. Part of my app family (Calendario, Recordatorios, Notas, Dock, Reloj, Juegos): each app is independent, all share one style and icon design.</p>
 
 <p align="center"><a href="README.es.md">Leer en español</a></p>
 
