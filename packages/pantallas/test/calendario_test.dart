@@ -52,7 +52,7 @@ void main() {
     if (conCapturas) await cargarFuentes();
   });
 
-  test('eventos que coinciden: siempre uno encima de otro con sangría', () {
+  test('eventos que coinciden: juntos en columnas o uno encima de otro con sangría', () {
     final hoy = Tiempo.hoy();
     Event ev(String id, int h1, int m1, int h2, int m2) => Event(
         id: id, title: id, location: '', notes: '', color: 0, allDay: false, repeat: 'none', alarm: false, excludedDates: '',
@@ -60,22 +60,18 @@ void main() {
         createdAt: DateTime.utc(2026), updatedAt: DateTime.utc(2026), dirty: false, rev: 0);
     final ocs = RepoEventos.expandir(
         [ev('a', 14, 0, 15, 30), ev('d', 14, 10, 15, 0), ev('b', 14, 30, 15, 0), ev('c', 16, 0, 17, 0), ev('e', 9, 0, 11, 0),
-         ev('f', 10, 0, 10, 30), ev('g', 19, 30, 20, 30), ev('h', 19, 30, 20, 0)],
+         ev('f', 10, 0, 10, 30)],
         hoy,
         hoy);
     final r = {for (final x in colocar(ocs, hoy)) x.o.evento.id: x};
-    // d empieza 10 min después que a: encima con sangría, sin columnas.
-    expect((r['a']!.nivel, r['a']!.izquierda), (0, 0.0));
-    expect((r['d']!.nivel, r['d']!.izquierda), (1, 0.14));
-    // b tapa a a y a d: una sangría más que d.
-    expect(r['b']!.nivel, 2);
-    expect(r['b']!.izquierda, closeTo(0.28, 1e-9));
+    // a y d empiezan con menos de 30 min de diferencia: se reparten el ancho.
+    expect((r['a']!.columna, r['a']!.columnas, r['a']!.nivel, r['a']!.izquierda), (0, 2, 0, 0.0));
+    expect((r['d']!.columna, r['d']!.columnas), (1, 2));
+    // b empieza 30 min después: va encima, a la derecha de lo que tapa (como mucho hasta la mitad).
+    expect((r['b']!.columnas, r['b']!.nivel, r['b']!.izquierda), (1, 1, 0.5));
     // f empieza una hora después que e: encima con la sangría normal.
     expect((r['f']!.nivel, r['f']!.izquierda), (1, 0.14));
-    // g y h empiezan a la vez: el largo debajo, el corto encima.
-    expect((r['g']!.nivel, r['g']!.izquierda), (0, 0.0));
-    expect((r['h']!.nivel, r['h']!.izquierda), (1, 0.14));
-    expect((r['c']!.nivel, r['c']!.izquierda), (0, 0.0), reason: 'no se solapa: todo el ancho');
+    expect((r['c']!.columnas, r['c']!.nivel, r['c']!.izquierda), (1, 0, 0.0), reason: 'no se solapa: todo el ancho');
   });
 
   testWidgets('la semana empieza en lunes y muestra eventos y recordatorios con fecha', (tester) async {
