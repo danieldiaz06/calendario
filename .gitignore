@@ -32,3 +32,8 @@ capturas/*.tmp
 
 # Clave de firma de Android (copia de seguridad local; nunca a Git)
 claves/
+
+# Notas de trabajo internas (solo en local)
+DECISIONES.md
+PENDIENTE.md
+PROGRESO.md
