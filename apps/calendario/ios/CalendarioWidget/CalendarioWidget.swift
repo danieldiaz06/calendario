@@ -655,8 +655,8 @@ struct CabeceraLarga: View {
 // MARK: - Rejilla de horas (grande: hoy, con la estética del Calendario de iOS)
 
 /// Un evento con hora colocado en su día. `x` y `ancho` son fracciones del ancho de la columna:
-/// lo que se solapa se dibuja encima, un poco desplazado (como en el PC), y lo que empieza
-/// casi a la vez se pone lado a lado.
+/// lo que se solapa se dibuja siempre encima, un poco desplazado (como en el PC), también si
+/// empieza a la vez (el más largo debajo).
 struct Tramo: Identifiable {
   let id: Int
   let e: Elemento
@@ -679,15 +679,8 @@ func tramos(_ items: [Elemento], _ d0: Date) -> [Tramo] {
     var t = Tramo(id: res.count, e: e, a: a, b: b, x: 0, ancho: 1)
     let encima = res.indices.filter { res[$0].b > a }.max { res[$0].x < res[$1].x }
     if let j = encima {
-      if a.timeIntervalSince(res[j].a) < 1800 && res[j].ancho > 0.4 {
-        let mitad = res[j].ancho / 2
-        res[j].ancho = mitad
-        t.x = res[j].x + mitad
-        t.ancho = mitad
-      } else {
-        t.x = min(res[j].x + 0.1, 0.5)
-        t.ancho = 1 - t.x
-      }
+      t.x = min(res[j].x + 0.1, 0.5)
+      t.ancho = 1 - t.x
     }
     res.append(t)
   }

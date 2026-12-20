@@ -298,30 +298,24 @@ class _CabeceraDia extends StatelessWidget {
 
 /// Dónde va un evento con hora dentro de su día.
 class Colocado {
-  Colocado(this.o, this.ini, this.fin, this.columna, this.columnas, this.nivel);
+  Colocado(this.o, this.ini, this.fin, this.nivel, this.izquierda);
 
   final Ocurrencia o;
 
   /// Minutos desde las 00:00.
   final int ini, fin;
 
-  /// Columna dentro de su grupo de eventos que empiezan a la vez, y cuántas hay.
-  final int columna, columnas;
-
   /// 0 = a ras del día; 1, 2… = encima de otro evento que empezó antes, con sangría.
   final int nivel;
 
-  /// Borde izquierdo de su grupo (fracción del ancho del día, ya con la sangría).
-  double izquierda = 0;
+  /// Borde izquierdo (fracción del ancho del día, ya con la sangría); llega hasta el borde derecho.
+  final double izquierda;
 }
 
-/// Minutos de diferencia por debajo de los cuales dos eventos que se solapan van uno al lado del otro.
-const int _juntos = 30;
-
-/// Coloca los eventos que se solapan como Notion Calendar (y Google):
-///  - los que empiezan casi a la vez (menos de 30 min) se reparten el ancho en columnas;
-///  - el que empieza más tarde encima de otro va por delante, con una sangría a la izquierda,
-///    para que se siga leyendo el título del de debajo.
+/// Coloca los eventos que se solapan como en Notion Calendar, siempre uno encima de otro (nunca
+/// en columnas, que cortan los títulos): el que empieza más tarde va por delante, con una sangría
+/// a la izquierda para que se siga leyendo el título del de debajo. Si empiezan a la vez, el más
+/// largo va debajo y el más corto encima.
 List<Colocado> colocar(List<Ocurrencia> ocs, Fecha d, {double sangria = 0.14, double minimo = 0.5}) {
   final items = [for (final o in ocs) (o, tramoEnDia(o, d))]
     ..sort((a, b) {
@@ -329,35 +323,19 @@ List<Colocado> colocar(List<Ocurrencia> ocs, Fecha d, {double sangria = 0.14, do
       return c != 0 ? c : (b.$2.$2 - b.$2.$1).compareTo(a.$2.$2 - a.$2.$1);
     });
 
-  // 1. Grupos de eventos que empiezan juntos y se solapan.
-  final grupos = <List<(Ocurrencia, (int, int))>>[];
-  for (final it in items) {
-    final g = grupos.isEmpty ? null : grupos.last;
-    if (g != null && it.$2.$1 - g.first.$2.$1 < _juntos && g.any((x) => x.$2.$2 > it.$2.$1)) {
-      g.add(it);
-    } else {
-      grupos.add([it]);
-    }
-  }
-
-  // 2. Cada grupo empieza a la derecha de los eventos ya colocados que siguen en curso.
+  // Cada evento empieza a la derecha (con sangría) de los ya colocados que siguen en curso.
   final res = <Colocado>[];
-  for (final g in grupos) {
-    final ini = g.first.$2.$1;
-    final fin = g.map((x) => x.$2.$2).reduce((a, b) => a > b ? a : b);
+  for (final (o, (ini, fin)) in items) {
     var izquierda = 0.0;
     var nivel = 0;
     for (final c in res) {
       if (c.ini < fin && ini < c.fin) {
-        final borde = c.izquierda + (c.columna / c.columnas) * (1 - c.izquierda) + sangria;
-        if (borde > izquierda) izquierda = borde;
+        if (c.izquierda + sangria > izquierda) izquierda = c.izquierda + sangria;
         if (c.nivel + 1 > nivel) nivel = c.nivel + 1;
       }
     }
     if (izquierda > 1 - minimo) izquierda = 1 - minimo;
-    for (var i = 0; i < g.length; i++) {
-      res.add(Colocado(g[i].$1, g[i].$2.$1, g[i].$2.$2, i, g.length, nivel)..izquierda = izquierda);
-    }
+    res.add(Colocado(o, ini, fin, nivel, izquierda));
   }
   return res;
 }
@@ -454,13 +432,13 @@ class _ColumnaDia extends ConsumerWidget {
           ),
           for (final c in bloques)
             Builder(builder: (context) {
-              final ancho = (1 - c.izquierda) * anchoDia / c.columnas;
+              final ancho = (1 - c.izquierda) * anchoDia;
               return BloqueEvento(
                 key: ValueKey('${c.o.evento.id}-${c.o.dia.iso}'),
                 ocurrencia: c.o,
                 top: c.ini * altoHora / 60,
                 alto: (c.fin - c.ini) * altoHora / 60,
-                left: c.izquierda * anchoDia + c.columna * ancho,
+                left: c.izquierda * anchoDia,
                 ancho: ancho,
                 anchoDia: anchoDia,
                 altoHora: altoHora,
