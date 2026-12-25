@@ -235,8 +235,8 @@ jobs:
           chmod +x Calendario-x86_64.AppImage
           xvfb-run -a dbus-run-session -- ./Calendario-x86_64.AppImage --appimage-extract-and-run > salida.txt 2>&1 &
           sleep 15
-          pgrep -x calendario || { cat salida.txt; exit 1; }
-          pkill -x calendario
+          pgrep -x AppRun || { cat salida.txt; exit 1; }
+          pkill -x AppRun
       - uses: actions/upload-artifact@v7
         with:
           name: linux-calendario
