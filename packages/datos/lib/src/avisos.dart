@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -18,7 +19,7 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
   static const _maximo = 60;
 
   Future<void> iniciar(String nombreApp) async {
-    if (!(Platform.isIOS || Platform.isWindows || Platform.isMacOS || Platform.isAndroid)) return;
+    if (!(Platform.isIOS || Platform.isWindows || Platform.isMacOS || Platform.isAndroid || Platform.isLinux)) return;
     final nombre = nombreApp[0].toUpperCase() + nombreApp.substring(1);
     await _plugin.initialize(
       // Tocar un aviso en Windows enseña la ventana (la app puede estar oculta en la bandeja).
@@ -30,6 +31,7 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
         android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
         iOS: const DarwinInitializationSettings(),
         macOS: const DarwinInitializationSettings(),
+        linux: const LinuxInitializationSettings(defaultActionName: 'Abrir'),
         windows: WindowsInitializationSettings(
           appName: nombre,
           appUserModelId: 'MisApps.$nombre',
@@ -46,8 +48,18 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
     _listo = true;
   }
 
+  /// Linux no programa avisos: los lanza la app con temporizadores mientras está abierta.
+  final _temporizadores = <String, Timer>{};
+
   /// Quita los avisos programados que aún no han salido (no los que ya están en pantalla).
   Future<void> _cancelarPendientes() async {
+    if (Platform.isLinux) {
+      for (final t in _temporizadores.values) {
+        t.cancel();
+      }
+      _temporizadores.clear();
+      return;
+    }
     try {
       if (Platform.isWindows) {
         // En Windows no existe cancelAllPendingNotifications (y cancelAll quitaría también
@@ -100,6 +112,7 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
       scenario: WindowsNotificationScenario.reminder,
       actions: [WindowsAction(content: 'Cerrar', arguments: 'cerrar')],
     ),
+    linux: LinuxNotificationDetails(),
   );
 
   /// En Windows, una alarma es una notificación que se queda en pantalla y repite el sonido.
@@ -120,6 +133,7 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
       scenario: WindowsNotificationScenario.alarm,
       actions: [WindowsAction(content: 'Parar', arguments: 'parar')],
     ),
+    linux: const LinuxNotificationDetails(urgency: LinuxNotificationUrgency.critical),
   );
 
   final _alarmas = AlarmasIos();
@@ -129,6 +143,23 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
     if (!cuando.isAfter(Tiempo.ahoraUtc())) return;
     // En iPhone (iOS 26+) la alarma la pone el sistema y suena aunque esté en silencio.
     if (alarma && Platform.isIOS && await _alarmas.programar(id, cuando, titulo, cuerpo)) return;
+    if (Platform.isLinux) {
+      _temporizadores[id]?.cancel();
+      final falta = cuando.difference(Tiempo.ahoraUtc());
+      // Los lejanos se programan al volver a abrir o al sincronizar.
+      if (falta > const Duration(days: 20)) return;
+      _temporizadores[id] = Timer(falta, () {
+        _temporizadores.remove(id);
+        unawaited(_plugin.show(
+          id: idNumerico(id),
+          title: titulo,
+          body: cuerpo,
+          notificationDetails: alarma ? _detallesAlarma : _detalles,
+          payload: id,
+        ));
+      });
+      return;
+    }
     try {
       await _plugin.zonedSchedule(
         id: idNumerico(id),
@@ -148,6 +179,7 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
   Future<void> cancelar(String id) async {
     if (!_listo) return;
     if (Platform.isIOS) await _alarmas.cancelar(id);
+    _temporizadores.remove(id)?.cancel();
     try {
       await _plugin.cancel(id: idNumerico(id));
     } catch (e) {

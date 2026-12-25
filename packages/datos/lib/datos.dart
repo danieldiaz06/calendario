@@ -1,6 +1,7 @@
 /// Modelos, base de datos local, sesión y sincronización.
 library;
 
+export 'src/actualizador.dart';
 export 'src/avisos.dart';
 export 'src/db/base_datos.dart';
 export 'src/logica/alta_rapida.dart';

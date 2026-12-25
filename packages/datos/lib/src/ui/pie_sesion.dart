@@ -2,6 +2,7 @@ import 'package:diseno/diseno.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../actualizador.dart';
 import '../nucleo.dart';
 import '../sync/motor_sync.dart';
 import 'asistente.dart';
@@ -86,6 +87,17 @@ class PieSesion extends ConsumerWidget {
               child: Text(texto,
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: Tipo.secundario.copyWith(color: color)),
             ),
+          ),
+          ListenableBuilder(
+            listenable: Actualizador.instancia,
+            builder: (context, _) => Actualizador.instancia.lista
+                ? BotonIcono(
+                    key: const ValueKey('actualizar'),
+                    icono: LucideIcons.circleArrowUp,
+                    ayuda: 'Versión nueva lista: reiniciar y actualizar',
+                    onPressed: Actualizador.instancia.reiniciar,
+                  )
+                : const SizedBox.shrink(),
           ),
           if (!n.modoLocal && n.usuario != null) ...[
             if (Theme.of(context).platform == TargetPlatform.iOS)

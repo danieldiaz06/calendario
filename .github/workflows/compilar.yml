@@ -3,6 +3,8 @@ name: Compilar
 on:
   push:
     branches: [main]
+    # Solo documentación: no hace falta una versión nueva.
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
   workflow_dispatch:
 
@@ -12,6 +14,8 @@ concurrency:
 
 env:
   FLUTTER_VERSION: "3.50.2"
+  # Cada compilación tiene su número: las apps lo comparan con el publicado para actualizarse solas.
+  COMPILACION: ${{ github.run_number }}
 
 jobs:
   pruebas:
@@ -59,13 +63,13 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-        run: flutter build windows --release --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+        run: flutter build windows --release --build-number="$COMPILACION" --dart-define=COMPILACION="$COMPILACION" --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
       - name: Crear instalador (Inno Setup)
         shell: pwsh
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
-          $version = (Select-String -Path "apps/${{ matrix.app }}/pubspec.yaml" -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value
+          $version = "1.0.$env:COMPILACION"
           $origen = (Resolve-Path "apps/${{ matrix.app }}/build/windows/x64/runner/Release").Path
           New-Item -ItemType Directory -Force -Path salida | Out-Null
           $salida = (Resolve-Path salida).Path
@@ -142,10 +146,107 @@ jobs:
           path: "*.ipa"
           if-no-files-found: error
 
+  android:
+    name: Android · calendario
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Clave de firma (desde los secrets)
+        working-directory: apps/calendario/android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          CLAVE: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then echo "Falta el secret ANDROID_KEYSTORE_BASE64"; exit 1; fi
+          echo "$KEYSTORE" | base64 -d > firma.p12
+          printf 'storeFile=firma.p12\nstorePassword=%s\nkeyAlias=agenda\nkeyPassword=%s\n' "$CLAVE" "$CLAVE" > key.properties
+      - name: Compilar APK
+        working-directory: apps/calendario
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        # Gradle a veces falla al descargar dependencias en GitHub: se reintenta hasta 3 veces.
+        run: |
+          for intento in 1 2 3; do
+            flutter build apk --release --target-platform android-arm64 --build-name="1.0.$COMPILACION" --build-number="$COMPILACION" --dart-define=COMPILACION="$COMPILACION" --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" && exit 0
+            echo "Fallo en el intento $intento; reintentando..."; sleep 20
+          done
+          exit 1
+      - name: Comprobar la firma
+        run: |
+          apk="apps/calendario/build/app/outputs/flutter-apk/app-release.apk"
+          firmador="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          "$firmador" verify --print-certs "$apk" | grep -q "CN=Agenda"
+          cp "$apk" "Calendario.apk"
+      - name: Borrar la clave del disco
+        if: always()
+        run: rm -f apps/calendario/android/firma.p12 apps/calendario/android/key.properties
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-calendario
+          path: Calendario.apk
+          if-no-files-found: error
+
+  linux:
+    name: Linux · calendario
+    # La más antigua disponible: el AppImage funciona en esa versión de glibc y en las siguientes.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Dependencias de compilación
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb
+      - run: flutter pub get
+      - name: Compilar
+        working-directory: apps/calendario
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: flutter build linux --release --build-number="$COMPILACION" --dart-define=COMPILACION="$COMPILACION" --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+      - name: Empaquetar AppImage
+        run: |
+          d=Calendario.AppDir
+          mkdir -p "$d"
+          cp -r apps/calendario/build/linux/x64/release/bundle/. "$d/"
+          cp apps/calendario/linux/calendario.desktop "$d/"
+          cp apps/calendario/assets/icono_windows.png "$d/com.misapps.calendario.png"
+          ln -s calendario "$d/AppRun"
+          curl -fsSLo appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run "$d" Calendario-x86_64.AppImage
+      - name: Comprobar que arranca
+        run: |
+          chmod +x Calendario-x86_64.AppImage
+          xvfb-run -a dbus-run-session -- ./Calendario-x86_64.AppImage --appimage-extract-and-run > salida.txt 2>&1 &
+          sleep 15
+          pgrep -x calendario || { cat salida.txt; exit 1; }
+          pkill -x calendario
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-calendario
+          path: Calendario-x86_64.AppImage
+          if-no-files-found: error
+
   publicar:
     name: Publicar descargas
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [pruebas, windows, ios]
+    needs: [pruebas, windows, ios, android, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -155,15 +256,19 @@ jobs:
         with:
           path: descargas
           merge-multiple: true
-      - name: Release "ultima"
+      - name: Ficha para la actualización automática
+        working-directory: descargas
+        run: |
+          ficha() { printf '{"nombre":"%s","sha256":"%s"}' "$1" "$(sha256sum "$1" | cut -d' ' -f1)"; }
+          printf '{"compilacion":%s,"archivos":{"windows":%s,"linux":%s,"android":%s}}\n' "$COMPILACION" \
+            "$(ficha Calendario-Setup.exe)" "$(ficha Calendario-x86_64.AppImage)" "$(ficha Calendario.apk)" > actualizacion.json
+          jq . actualizacion.json
+      - name: Publicar la versión
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ls -la descargas
-          gh release delete ultima --yes --cleanup-tag || true
-          gh release create ultima descargas/* \
-            --title "Última versión ($(date -u +%Y-%m-%d) · ${GITHUB_SHA::7})" \
-            --notes "Compilado automáticamente desde ${GITHUB_SHA}. Calendario-Setup.exe = instalador de Windows. Calendario.ipa = iPhone (instalar con Sideloadly). Comparte cuenta y datos con Recordatorios y Notas." \
+          gh release create "v1.0.$COMPILACION" descargas/* \
+            --target "$GITHUB_SHA" \
+            --title "Calendario 1.0.$COMPILACION" \
+            --notes "Compilada automáticamente desde ${GITHUB_SHA}. Windows: Calendario-Setup.exe. Linux: Calendario-x86_64.AppImage. Android: Calendario.apk. iPhone: Calendario.ipa (con Sideloadly). En Windows, Linux y Android se actualiza sola. Comparte cuenta y datos con Recordatorios y Notas." \
             --latest
-
-# Linux y Android: ver README.

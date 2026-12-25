@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Calendario
+Comment=Eventos y calendarios, con o sin conexión
+Exec=calendario
+Icon=com.misapps.calendario
+Categories=Office;Calendar;
+StartupWMClass=com.misapps.calendario
+Terminal=false

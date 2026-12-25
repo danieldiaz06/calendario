@@ -63,11 +63,18 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 ; Windows guarda los iconos en caché: así la barra de tareas y el escritorio enseñan el nuevo.
 Filename: "{sys}\ie4uinit.exe"; Parameters: "-show"; Flags: runhidden waituntilterminated skipifdoesntexist
 Filename: "{app}\Calendario.exe"; Description: "Abrir Calendario"; Flags: nowait postinstall skipifsilent
+; Actualización automática (/VERYSILENT /reabrir=...): vuelve a abrir la app.
+Filename: "{app}\Calendario.exe"; Parameters: "{param:reabrir}"; Flags: nowait; Check: Reabrir
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM Calendario.exe /F"; Flags: runhidden; RunOnceId: "CerrarCalendario"
 
 [Code]
+function Reabrir: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:reabrir}') <> '');
+end;
+
 // Sigue abierta en segundo plano: se cierra antes de copiar los archivos nuevos.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var

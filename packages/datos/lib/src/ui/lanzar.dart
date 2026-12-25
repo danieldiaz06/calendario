@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../actualizador.dart';
 import '../nucleo.dart';
 import '../sync/esquema.dart';
 import 'pie_sesion.dart';
@@ -13,8 +14,10 @@ Future<void> lanzarApp({
   required List<EspecTabla> tablas,
   required Widget app,
   List<EspecTabla>? conAvisos,
+  bool segundoPlano = false,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Actualizador.instancia.iniciar(nombre, segundoPlano: segundoPlano);
   Config.vueltaIos = 'com.misapps.$nombre://login-callback';
   final nucleo = await Nucleo.abrir(nombre: nombre, tablas: tablas, conAvisos: conAvisos);
   final tema = await TemaElegido.leer();

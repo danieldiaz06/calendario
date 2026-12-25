@@ -78,11 +78,12 @@ enum AppSeparada {
         };
 
   /// Arranca la app (el main de cada una).
-  Future<void> lanzar() => lanzarApp(
+  Future<void> lanzar([List<String> argumentos = const []]) => lanzarApp(
     nombre: nombre,
     tablas: tablas,
     conAvisos: avisosAqui,
     app: AppSola(app: this),
+    segundoPlano: argumentos.contains('--segundo-plano'),
   );
 }
 
