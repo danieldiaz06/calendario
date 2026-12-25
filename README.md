@@ -2,7 +2,7 @@
 
 <h1 align="center">Calendario</h1>
 
-<p align="center">Eventos y calendarios en iPhone y Windows, sin conexión y sincronizados con mi cuenta.</p>
+<p align="center">Eventos y calendarios en Windows, Linux, Android y iPhone, sin conexión y sincronizados con mi cuenta.</p>
 
 <p align="center">Forma parte de mis apps de productividad: <a href="https://github.com/danieldiaz06/calendario">Calendario</a> · <a href="https://github.com/danieldiaz06/recordatorios">Recordatorios</a> · <a href="https://github.com/danieldiaz06/notas">Notas</a>, que comparten cuenta y datos a través de su <a href="https://github.com/danieldiaz06/servidor">servidor</a>.</p>
 
@@ -16,15 +16,40 @@ cuando hay red.
 
 ## Descargar
 
-Cada push a `main` compila la app en GitHub Actions y publica la versión **"ultima"** en *Releases*:
-`Calendario-Setup.exe` (Windows) y `Calendario.ipa` (iPhone).
+| Sistema | Archivo | Se actualiza sola |
+|---|---|---|
+| Windows 10/11 | [Calendario-Setup.exe](https://github.com/danieldiaz06/calendario/releases/latest/download/Calendario-Setup.exe) | sí |
+| Linux (x86_64) | [Calendario-x86_64.AppImage](https://github.com/danieldiaz06/calendario/releases/latest/download/Calendario-x86_64.AppImage) | sí |
+| Android 7 o posterior (arm64) | [Calendario.apk](https://github.com/danieldiaz06/calendario/releases/latest/download/Calendario.apk) | sí |
+| iPhone | [Calendario.ipa](https://github.com/danieldiaz06/calendario/releases/latest/download/Calendario.ipa) | no |
+
+Cada push a `main` compila la app en GitHub Actions y publica una versión nueva en *Releases*.
+
+### Actualización automática
+
+Al abrirse y cada 6 horas, la app mira en las *Releases* de este repositorio si hay una versión nueva. Si la hay, la
+descarga en segundo plano, comprueba su SHA-256 y la pone al volver a abrir la app, o al momento con *Reiniciar y
+actualizar*, abajo en la barra lateral. Para eso se conecta a GitHub; no envía ningún dato tuyo.
+En Android, la primera actualización pide permiso; desde Android 12 las siguientes se instalan solas al salir de la app.
 
 ## Instalar en Windows
 
 1. Descarga `Calendario-Setup.exe` y ábrelo. Si aparece SmartScreen, pulsa "Más información" → "Ejecutar de todas formas" (el instalador no está firmado).
 2. Se instala solo para tu usuario (no pide administrador) y crea la app en el menú Inicio; el icono del escritorio es opcional.
-3. Para actualizar, abre el instalador nuevo: sustituye la versión anterior y conserva tus datos.
+3. Se actualiza sola y conserva tus datos.
 4. Para desinstalar: Configuración → Aplicaciones → Aplicaciones instaladas.
+
+## Instalar en Linux
+
+1. Descarga `Calendario-x86_64.AppImage` y dale permiso para ejecutarse: `chmod +x Calendario-x86_64.AppImage`.
+2. Ábrelo. No se instala nada: la app es ese archivo. Déjalo en una carpeta tuya (por ejemplo `~/Aplicaciones`) para que pueda actualizarse.
+
+Necesita GTK 3 y glibc 2.35 o posterior (Ubuntu 22.04, Debian 12, Fedora 36, Arch…). Los avisos solo llegan con la app abierta: en Linux no se queda en segundo plano al cerrar la ventana.
+
+## Instalar en Android
+
+1. Descarga `Calendario.apk` en el móvil y ábrelo. Android pide permitir la instalación desde el navegador.
+2. Si Play Protect avisa, es porque la app no está en Google Play.
 
 ## Instalar en iPhone (con Sideloadly y un Apple ID gratuito)
 
@@ -38,9 +63,9 @@ Con un Apple ID gratuito la app caduca a los **7 días**: vuelve a pasarla con S
 
 ## Primer uso
 
-Abre la app, pulsa "Crear una cuenta" y escribe tu email y una contraseña (mínimo 6 caracteres). Confirma el email con el enlace que te llega y entra con "Entrar". Usa la misma cuenta en Windows y en iPhone; una vez dentro, funciona también sin conexión.
+Abre la app, pulsa "Crear una cuenta" y escribe tu email y una contraseña (mínimo 6 caracteres). Confirma el email con el enlace que te llega y entra con "Entrar". Usa la misma cuenta en todos tus dispositivos; una vez dentro, funciona también sin conexión.
 
-## Atajos (Windows)
+## Atajos (Windows y Linux)
 
 Ctrl+N nuevo · Ctrl+F buscar · Esc cerrar.
 
@@ -69,7 +94,7 @@ asistente vea y cambie tus datos. Cómo funciona y cómo añadirlo: [servidor](h
 ## Desarrollo
 
 - Flutter estable, Riverpod, go_router, Drift, Supabase, flutter_local_notifications.
-- `apps/calendario`: el `main.dart`, el icono, el widget y las carpetas de iPhone y Windows.
+- `apps/calendario`: el `main.dart`, el icono, el widget y las carpetas de cada sistema.
 - `packages/`: datos (base de datos local y sincronización), diseño (tema y componentes) y pantallas.
 - `flutter analyze` y `flutter test` desde cada paquete; capturas con `CAPTURAS=1 flutter test --update-goldens` en `packages/pantallas`.
 - Los iconos salen del repo de diseño común (`diseno`).
