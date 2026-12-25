@@ -165,3 +165,5 @@ jobs:
             --title "Última versión ($(date -u +%Y-%m-%d) · ${GITHUB_SHA::7})" \
             --notes "Compilado automáticamente desde ${GITHUB_SHA}. Calendario-Setup.exe = instalador de Windows. Calendario.ipa = iPhone (instalar con Sideloadly). Comparte cuenta y datos con Recordatorios y Notas." \
             --latest
+
+# Linux y Android: ver README.
