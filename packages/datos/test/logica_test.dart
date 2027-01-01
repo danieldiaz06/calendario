@@ -105,10 +105,12 @@ void main() {
       final db = BaseDatos(NativeDatabase.memory());
       final repo = RepoRecordatorios(db);
       final ahora = Fecha(2026, 12, 7).aLas(12, 0);
-      await repo.crear(titulo: 'vencido', fecha: Fecha(2026, 12, 5));
-      await repo.crear(titulo: 'hoy', fecha: Fecha(2026, 12, 7), hora: 20);
-      await repo.crear(titulo: 'futuro', fecha: Fecha(2026, 12, 20));
-      await repo.crear(titulo: 'sin fecha');
+      final lista = await repo.crearLista('Casa', 0);
+      // Creados en desorden: se ven por fecha y, al final, los que no tienen.
+      await repo.crear(titulo: 'sin fecha', lista: lista);
+      await repo.crear(titulo: 'futuro', lista: lista, fecha: Fecha(2026, 12, 20));
+      await repo.crear(titulo: 'hoy', lista: lista, fecha: Fecha(2026, 12, 7), hora: 20);
+      await repo.crear(titulo: 'vencido', lista: lista, fecha: Fecha(2026, 12, 5));
       final hecho = await repo.crear(titulo: 'hecho');
       await repo.completar(hecho, true);
       final todos = await repo.todos().first;
@@ -116,7 +118,11 @@ void main() {
           RepoRecordatorios.filtrar(todos, x, ahora: ahora).map((r) => r.title).toList();
       expect(v(VistaRecordatorios.hoy), ['vencido', 'hoy']);
       expect(v(VistaRecordatorios.programados), ['vencido', 'hoy', 'futuro']);
-      expect(v(VistaRecordatorios.todos), containsAll(['vencido', 'hoy', 'futuro', 'sin fecha']));
+      expect(v(VistaRecordatorios.todos), ['vencido', 'hoy', 'futuro', 'sin fecha']);
+      for (final x in VistaRecordatorios.values) {
+        expect(RepoRecordatorios.filtrar(todos, x, lista: lista, ahora: ahora).map((r) => r.title),
+            ['vencido', 'hoy', 'futuro', 'sin fecha']);
+      }
       expect(v(VistaRecordatorios.todos), isNot(contains('hecho')));
       expect(v(VistaRecordatorios.completados), ['hecho']);
       await db.close();

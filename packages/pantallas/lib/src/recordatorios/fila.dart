@@ -92,6 +92,7 @@ class FilaRecordatorio extends ConsumerWidget {
         ?..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
           content: const Text('Recordatorio eliminado'),
+          persist: false, // con un botón, Flutter lo dejaría puesto para siempre
           action: SnackBarAction(label: 'Deshacer', onPressed: () => repo.restaurar(r.id)),
         ));
     }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:datos/datos.dart';
 import 'package:diseno/diseno.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -61,8 +62,19 @@ class EditorNotaState extends ConsumerState<EditorNota> {
   bool _ajustando = false;
   DateTime? _editada;
 
+  /// Escrituras en la base de datos sin terminar: lo que llegue mientras tanto es anterior.
+  int _guardando = 0;
+
   /// Panel «Formato» abierto (en lugar del teclado).
   bool _formato = false;
+
+  /// Fila de colores de la letra abierta.
+  bool _colores = false;
+
+  /// En el móvil el panel «Formato» ocupa el sitio del teclado; en el ordenador se puede
+  /// seguir escribiendo con él abierto.
+  bool get _tecladoEnPantalla =>
+      defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android;
 
   // Menú "/" o sugerencias "[[".
   _TipoMenu? _menu;
@@ -88,7 +100,7 @@ class EditorNotaState extends ConsumerState<EditorNota> {
   }
 
   void _alCambiarFoco() {
-    if ((_focoCuerpo.hasFocus || _focoTitulo.hasFocus) && _formato) _formato = false;
+    if (_tecladoEnPantalla && (_focoCuerpo.hasFocus || _focoTitulo.hasFocus)) _formato = false;
     if (mounted) setState(() {});
   }
 
@@ -110,7 +122,7 @@ class EditorNotaState extends ConsumerState<EditorNota> {
       setState(() {});
       return;
     }
-    final pendiente = _temporizador?.isActive ?? false;
+    final pendiente = (_temporizador?.isActive ?? false) || _guardando > 0;
     final cambiado = n.title != _guardadoTitulo || n.content != _guardadoCuerpo;
     if (cambiado && !pendiente && _titulo.text.trim() == _guardadoTitulo && _cuerpo.markdown == _guardadoCuerpo) {
       _ponerTexto(n, conservarCursor: true);
@@ -161,7 +173,8 @@ class EditorNotaState extends ConsumerState<EditorNota> {
     _guardadoCuerpo = c;
     _propios.add((t, c));
     if (_propios.length > 30) _propios.removeAt(0);
-    _repo.guardar(widget.id, titulo: t, contenido: c);
+    _guardando++;
+    _repo.guardar(widget.id, titulo: t, contenido: c).whenComplete(() => _guardando--);
   }
 
   void _alCambiarCuerpo() {
@@ -196,7 +209,9 @@ class EditorNotaState extends ConsumerState<EditorNota> {
       _inicioMenu = enlace.$1;
       _consulta = q;
       _repo.buscarTitulos(q).then((l) {
-        if (!mounted || _consulta != q) return;
+        // Si mientras tanto se ha seguido escribiendo fuera del enlace, no se abre: el menú se
+        // quedaría con Intro, Tab y las flechas.
+        if (!mounted || consultaEnlace(_cuerpo.value)?.$2 != q) return;
         final propias = l.where((n) => n.id != widget.id).toList();
         setState(() {
           _sugerencias = propias;
@@ -245,6 +260,12 @@ class EditorNotaState extends ConsumerState<EditorNota> {
   // ---------------- Acciones ----------------
 
   void _abrirFormato() {
+    _colores = false;
+    if (!_tecladoEnPantalla) {
+      setState(() => _formato = true);
+      _focoCuerpo.requestFocus();
+      return;
+    }
     final sel = _cuerpo.selection.isValid ? _cuerpo.selection : TextSelection.collapsed(offset: _cuerpo.text.length);
     // El panel sustituye al teclado (como en Apple Notas); la selección se conserva.
     FocusScope.of(context).unfocus();
@@ -283,6 +304,16 @@ class EditorNotaState extends ConsumerState<EditorNota> {
     f();
     if (!_formato) _focoCuerpo.requestFocus();
   }
+
+  void _alternarColores() => setState(() => _colores = !_colores);
+
+  Widget _filaColores() => _FilaColores(
+        controlador: _cuerpo,
+        onElegir: (c) {
+          _conCursor(() => _cuerpo.ponerColor(c));
+          setState(() => _colores = false);
+        },
+      );
 
   Future<void> _adjuntar(Offset pos) async {
     final sel = _cuerpo.selection;
@@ -334,7 +365,7 @@ class EditorNotaState extends ConsumerState<EditorNota> {
 
   void _terminar() {
     FocusScope.of(context).unfocus();
-    setState(() => _formato = false);
+    setState(() => _formato = _colores = false);
     _guardarYa();
   }
 
@@ -362,6 +393,8 @@ class EditorNotaState extends ConsumerState<EditorNota> {
       keyboardType: TextInputType.multiline,
       textCapitalization: TextCapitalization.sentences,
       style: Tipo.texto.copyWith(color: p.texto, height: 1.45, fontSize: 16.5),
+      // Cada línea con su propia altura: si no, las imágenes se pintan encima del texto de arriba.
+      strutStyle: StrutStyle.disabled,
       contextMenuBuilder: (context, estado) => AdaptiveTextSelectionToolbar.buttonItems(
         anchors: estado.contextMenuAnchors,
         buttonItems: [
@@ -438,17 +471,30 @@ class EditorNotaState extends ConsumerState<EditorNota> {
 
     final abajo = MediaQuery.paddingOf(context).bottom;
     final barraFlotante = !widget.enPapelera && compacta && !_formato;
-    final espacioAbajo = Esp.x12 + (barraFlotante ? 64 : 0) + (_menu != null ? 240 : 0) + (teclado ? 0 : abajo);
+    final coloresFlotantes = barraFlotante && _colores && escribiendo;
+    final espacioAbajo = Esp.x12 + (barraFlotante ? 64 : 0) + (coloresFlotantes ? 56 : 0) + (_menu != null ? 240 : 0) + (teclado ? 0 : abajo);
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      BarraContenido(titulo: '', acciones: acciones),
+      // TextFieldTapRegion: pulsar un botón no le quita el cursor al texto (se puede seguir escribiendo).
+      TextFieldTapRegion(child: BarraContenido(titulo: '', acciones: acciones)),
       if (!widget.enPapelera && !compacta)
-        _BarraFormato(
-          controlador: _cuerpo,
-          formatoAbierto: _formato,
-          onFormato: () => _formato ? _cerrarFormato() : _abrirFormato(),
-          onAccion: _conCursor,
-          onAdjuntar: _adjuntar,
+        TextFieldTapRegion(
+          child: _BarraFormato(
+            controlador: _cuerpo,
+            formatoAbierto: _formato,
+            coloresAbiertos: _colores,
+            onFormato: () => _formato ? _cerrarFormato() : _abrirFormato(),
+            onColores: _alternarColores,
+            onAccion: _conCursor,
+            onAdjuntar: _adjuntar,
+          ),
+        ),
+      if (!widget.enPapelera && !compacta && _colores)
+        TextFieldTapRegion(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(Esp.x2, Esp.x2, Esp.x2, 0),
+            child: Align(alignment: Alignment.centerLeft, child: _filaColores()),
+          ),
         ),
       Expanded(
         child: Stack(children: [
@@ -505,7 +551,15 @@ class EditorNotaState extends ConsumerState<EditorNota> {
                             _abajoCuando = DateTime.now();
                           },
                           onPointerUp: _alLevantar,
-                          child: CallbackShortcuts(bindings: teclasMenu, child: cuerpo),
+                          child: CallbackShortcuts(
+                            bindings: teclasMenu,
+                            child: Focus(
+                              canRequestFocus: false,
+                              skipTraversal: true,
+                              onKeyEvent: (_, e) => _menu == null ? _cuerpo.teclaAlFinal(e) : KeyEventResult.ignored,
+                              child: cuerpo,
+                            ),
+                          ),
                         ),
                         if (enlaces.isNotEmpty || webs.isNotEmpty) ...[
                           const SizedBox(height: Esp.x6),
@@ -543,19 +597,31 @@ class EditorNotaState extends ConsumerState<EditorNota> {
               left: Esp.x4,
               right: Esp.x4,
               bottom: Esp.x4 + (barraFlotante ? 64 : 0) + (teclado ? 0 : abajo),
-              child: Center(child: _menuFlotante(p)),
+              child: Center(child: TextFieldTapRegion(child: _menuFlotante(p))),
+            ),
+          if (coloresFlotantes)
+            Positioned(
+              left: Esp.x2,
+              right: Esp.x2,
+              bottom: Esp.x2 + 56 + (teclado ? 0 : abajo),
+              child: TextFieldTapRegion(child: Center(child: _filaColores())),
             ),
           if (barraFlotante)
             Positioned(
-              left: Esp.x4,
-              right: Esp.x4,
-              bottom: Esp.x3 + (teclado ? 0 : abajo),
-              child: _BarraFlotante(
-                escribiendo: escribiendo,
-                onFormato: _abrirFormato,
-                onTareas: () => _conCursor(() => _cuerpo.ponerTipo(TipoLinea.tarea)),
-                onAdjuntar: _adjuntar,
-                onNueva: widget.onNueva,
+              left: escribiendo ? Esp.x2 : Esp.x4,
+              right: escribiendo ? Esp.x2 : Esp.x4,
+              bottom: (escribiendo ? Esp.x2 : Esp.x3) + (teclado ? 0 : abajo),
+              child: TextFieldTapRegion(
+                child: _BarraFlotante(
+                  controlador: _cuerpo,
+                  escribiendo: escribiendo,
+                  coloresAbiertos: _colores,
+                  onFormato: _abrirFormato,
+                  onColores: _alternarColores,
+                  onAccion: _conCursor,
+                  onAdjuntar: _adjuntar,
+                  onNueva: widget.onNueva,
+                ),
               ),
             ),
           if (_formato)
@@ -564,7 +630,7 @@ class EditorNotaState extends ConsumerState<EditorNota> {
               right: Esp.x2,
               bottom: Esp.x2 + (teclado ? 0 : abajo),
               width: compacta ? null : 420,
-              child: PanelFormato(controlador: _cuerpo, onCerrar: _cerrarFormato),
+              child: TextFieldTapRegion(child: PanelFormato(controlador: _cuerpo, onCerrar: _cerrarFormato)),
             ),
         ]),
       ),
@@ -657,19 +723,100 @@ class _FilaMenu extends StatelessWidget {
   }
 }
 
-/// Píldora flotante de abajo en el iPhone: Aa, lista de tareas, adjuntar y nota nueva.
+/// Colores para la letra: el normal y los mismos que en listas y calendarios.
+class _FilaColores extends StatelessWidget {
+  const _FilaColores({required this.controlador, required this.onElegir, this.suelta = true});
+
+  final ControladorNota controlador;
+  final ValueChanged<int?> onElegir;
+
+  /// Con su propio fondo y borde (encima del teclado o bajo la barra); en el panel no lo lleva.
+  final bool suelta;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return ListenableBuilder(
+      listenable: controlador,
+      builder: (context, _) {
+        final activo = controlador.colorActivo;
+        Widget muestra(int? c, String ayuda) {
+          final color = c == null ? p.texto : Color(0xFF000000 | c);
+          return Tooltip(
+            message: ayuda,
+            child: Semantics(
+              button: true,
+              selected: activo == c,
+              child: InkResponse(
+                key: ValueKey('color-${c?.toRadixString(16) ?? 'normal'}'),
+                canRequestFocus: false,
+                radius: 20,
+                onTap: () => onElegir(c),
+                child: SizedBox(
+                  width: 36,
+                  height: 44,
+                  child: Center(
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: activo == c ? color : Colors.transparent, width: 2),
+                      ),
+                      child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: color)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+
+        final fila = SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: Esp.x1),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            muestra(null, 'Color normal'),
+            for (var i = 0; i < coloresElegibles.length; i++)
+              muestra(coloresElegibles[i].toARGB32() & 0xFFFFFF, 'Color ${i + 1}'),
+          ]),
+        );
+        if (!suelta) return fila;
+        return Material(
+          key: const ValueKey('fila-colores'),
+          color: p.lateral,
+          elevation: 2,
+          shadowColor: Colors.black.withValues(alpha: 0.2),
+          shape: StadiumBorder(side: BorderSide(color: p.linea)),
+          clipBehavior: Clip.antiAlias,
+          child: fila,
+        );
+      },
+    );
+  }
+}
+
+/// Barra de abajo en el iPhone. Mientras se escribe va encima del teclado con las opciones
+/// principales a la vista (se desliza); si no, Aa, lista de tareas, adjuntar y nota nueva.
 class _BarraFlotante extends StatelessWidget {
   const _BarraFlotante({
+    required this.controlador,
     required this.escribiendo,
+    required this.coloresAbiertos,
     required this.onFormato,
-    required this.onTareas,
+    required this.onColores,
+    required this.onAccion,
     required this.onAdjuntar,
     required this.onNueva,
   });
 
+  final ControladorNota controlador;
   final bool escribiendo;
+  final bool coloresAbiertos;
   final VoidCallback onFormato;
-  final VoidCallback onTareas;
+  final VoidCallback onColores;
+  final void Function(VoidCallback) onAccion;
   final void Function(Offset) onAdjuntar;
   final VoidCallback? onNueva;
 
@@ -681,36 +828,81 @@ class _BarraFlotante extends StatelessWidget {
           elevation: 2,
           shadowColor: Colors.black.withValues(alpha: 0.2),
           shape: StadiumBorder(side: BorderSide(color: p.linea)),
-          child: Padding(
+          clipBehavior: Clip.antiAlias,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: Esp.x2, vertical: 2),
             child: Row(mainAxisSize: MainAxisSize.min, children: hijos),
           ),
         );
-    Widget boton(Key key, IconData i, String ayuda, VoidCallback f) => ExcludeFocus(
-          child: IconButton(key: key, icon: Icon(i, size: 22), tooltip: ayuda, color: p.texto, onPressed: f),
-        );
-    return Row(children: [
-      pildora([
-        ExcludeFocus(
-          child: TextButton(
-            key: const ValueKey('abrir-formato'),
-            onPressed: onFormato,
-            style: TextButton.styleFrom(minimumSize: const Size(52, tactil), foregroundColor: p.texto),
-            child: Text('Aa', style: Tipo.texto.copyWith(fontSize: 19, color: p.texto, fontWeight: FontWeight.w500)),
+    Widget boton(Key key, IconData i, String ayuda, VoidCallback f, {bool activo = false, Color? color}) => ExcludeFocus(
+          child: IconButton(
+            key: key,
+            icon: Icon(i, size: 22),
+            tooltip: ayuda,
+            color: color ?? p.texto,
+            style: IconButton.styleFrom(backgroundColor: activo ? p.seleccion : null),
+            onPressed: f,
           ),
-        ),
-        boton(const ValueKey('boton-tareas'), LucideIcons.listTodo, 'Lista de tareas', onTareas),
-        Builder(
-          builder: (context) => boton(const ValueKey('adjuntar'), LucideIcons.paperclip, 'Adjuntar', () {
-            final box = context.findRenderObject() as RenderBox?;
-            onAdjuntar(box == null ? Offset.zero : box.localToGlobal(box.size.topCenter(Offset.zero)));
-          }),
-        ),
-      ]),
-      const Spacer(),
-      if (!escribiendo && onNueva != null)
-        pildora([boton(const ValueKey('nota-nueva'), LucideIcons.squarePen, 'Nueva nota', onNueva!)]),
-    ]);
+        );
+    final aa = ExcludeFocus(
+      child: TextButton(
+        key: const ValueKey('abrir-formato'),
+        onPressed: onFormato,
+        style: TextButton.styleFrom(minimumSize: const Size(52, tactil), foregroundColor: p.texto),
+        child: Text('Aa', style: Tipo.texto.copyWith(fontSize: 19, color: p.texto, fontWeight: FontWeight.w500)),
+      ),
+    );
+    final adjuntar = Builder(
+      builder: (context) => boton(const ValueKey('adjuntar'), LucideIcons.paperclip, 'Adjuntar', () {
+        final box = context.findRenderObject() as RenderBox?;
+        onAdjuntar(box == null ? Offset.zero : box.localToGlobal(box.size.topCenter(Offset.zero)));
+      }),
+    );
+    final c = controlador;
+    if (!escribiendo) {
+      return Row(children: [
+        pildora([
+          aa,
+          boton(const ValueKey('boton-tareas'), LucideIcons.listTodo, 'Lista de tareas',
+              () => onAccion(() => c.ponerTipo(TipoLinea.tarea))),
+          adjuntar,
+        ]),
+        const Spacer(),
+        if (onNueva != null)
+          pildora([boton(const ValueKey('nota-nueva'), LucideIcons.squarePen, 'Nueva nota', onNueva!)]),
+      ]);
+    }
+    return ListenableBuilder(
+      listenable: c,
+      builder: (context, _) {
+        final tipo = c.lineaActual.tipo;
+        final color = c.colorActivo;
+        Widget linea(String clave, TipoLinea t, IconData i, String ayuda) =>
+            boton(ValueKey(clave), i, ayuda, () => onAccion(() => c.ponerTipo(t)), activo: tipo == t);
+        Widget letra(Formato f, IconData i, String ayuda) => boton(
+            ValueKey('barra-${f.name}'), i, ayuda, () => onAccion(() => c.alternarFormato(f)),
+            activo: c.formatoActivo(f));
+        return pildora([
+          aa,
+          linea('boton-tareas', TipoLinea.tarea, LucideIcons.listTodo, 'Lista de tareas'),
+          boton(const ValueKey('barra-color'), LucideIcons.palette, 'Color de la letra', onColores,
+              activo: coloresAbiertos, color: color == null ? null : Color(0xFF000000 | color)),
+          letra(Formato.negrita, LucideIcons.bold, 'Negrita'),
+          letra(Formato.cursiva, LucideIcons.italic, 'Cursiva'),
+          letra(Formato.subrayado, LucideIcons.underline, 'Subrayado'),
+          letra(Formato.tachado, LucideIcons.strikethrough, 'Tachado'),
+          letra(Formato.resaltado, LucideIcons.highlighter, 'Resaltar'),
+          adjuntar,
+          linea('barra-lista', TipoLinea.vineta, LucideIcons.list, 'Lista'),
+          linea('barra-numerada', TipoLinea.numerada, LucideIcons.listOrdered, 'Lista numerada'),
+          boton(const ValueKey('barra-menos-sangria'), LucideIcons.indentDecrease, 'Menos sangría',
+              () => onAccion(() => c.sangrar(-1))),
+          boton(const ValueKey('barra-mas-sangria'), LucideIcons.indentIncrease, 'Más sangría',
+              () => onAccion(() => c.sangrar(1))),
+        ]);
+      },
+    );
   }
 }
 
@@ -719,14 +911,18 @@ class _BarraFormato extends StatelessWidget {
   const _BarraFormato({
     required this.controlador,
     required this.formatoAbierto,
+    required this.coloresAbiertos,
     required this.onFormato,
+    required this.onColores,
     required this.onAccion,
     required this.onAdjuntar,
   });
 
   final ControladorNota controlador;
   final bool formatoAbierto;
+  final bool coloresAbiertos;
   final VoidCallback onFormato;
+  final VoidCallback onColores;
   final void Function(VoidCallback) onAccion;
   final void Function(Offset) onAdjuntar;
 
@@ -738,13 +934,14 @@ class _BarraFormato extends StatelessWidget {
       builder: (context, _) {
         final c = controlador;
         final tipo = c.lineaActual.tipo;
-        Widget b(IconData i, String ayuda, VoidCallback f, {bool activo = false}) => ExcludeFocus(
+        final color = c.colorActivo;
+        Widget b(IconData i, String ayuda, VoidCallback f, {bool activo = false, Color? color}) => ExcludeFocus(
               child: IconButton(
                 icon: Icon(i, size: 19),
                 tooltip: ayuda,
                 isSelected: activo,
-                color: p.secundario,
-                selectedIcon: Icon(i, size: 19, color: p.acento),
+                color: color ?? p.secundario,
+                selectedIcon: Icon(i, size: 19, color: color ?? p.acento),
                 style: IconButton.styleFrom(backgroundColor: activo ? p.seleccion : null),
                 onPressed: () => onAccion(f),
               ),
@@ -779,6 +976,8 @@ class _BarraFormato extends StatelessWidget {
                   activo: c.formatoActivo(Formato.tachado)),
               b(LucideIcons.highlighter, 'Resaltar', () => c.alternarFormato(Formato.resaltado),
                   activo: c.formatoActivo(Formato.resaltado)),
+              b(LucideIcons.palette, 'Color de la letra', onColores,
+                  activo: coloresAbiertos, color: color == null ? null : Color(0xFF000000 | color)),
               separador(),
               b(LucideIcons.listTodo, 'Lista de tareas', () => c.ponerTipo(TipoLinea.tarea), activo: tipo == TipoLinea.tarea),
               b(LucideIcons.list, 'Lista', () => c.ponerTipo(TipoLinea.vineta), activo: tipo == TipoLinea.vineta),
@@ -933,7 +1132,9 @@ class PanelFormato extends StatelessWidget {
                   ]),
                 ]),
               ),
-              const SizedBox(height: Esp.x3),
+              const SizedBox(height: Esp.x2),
+              _FilaColores(controlador: c, onElegir: c.ponerColor, suelta: false),
+              const SizedBox(height: Esp.x2),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(children: [

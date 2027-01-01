@@ -69,6 +69,7 @@ class Estilo {
     this.tachado = false,
     this.codigo = false,
     this.resaltado = false,
+    this.color,
     this.enlace,
     this.nota = false,
   });
@@ -81,6 +82,9 @@ class Estilo {
   final bool tachado;
   final bool codigo;
   final bool resaltado;
+
+  /// Color de la letra (0xRRGGBB); null = el normal.
+  final int? color;
 
   /// Dirección web de un enlace [texto](url).
   final String? enlace;
@@ -106,8 +110,22 @@ class Estilo {
         tachado: tachado ?? this.tachado,
         codigo: codigo ?? this.codigo,
         resaltado: resaltado ?? this.resaltado,
+        color: color,
         enlace: sinEnlace ? null : (enlace ?? this.enlace),
         nota: nota ?? this.nota,
+      );
+
+  /// El mismo estilo con otro color (null = el normal).
+  Estilo conColor(int? c) => Estilo(
+        negrita: negrita,
+        cursiva: cursiva,
+        subrayado: subrayado,
+        tachado: tachado,
+        codigo: codigo,
+        resaltado: resaltado,
+        color: c,
+        enlace: enlace,
+        nota: nota,
       );
 
   /// El estilo con el que se sigue escribiendo detrás de este (los enlaces no se alargan).
@@ -122,11 +140,12 @@ class Estilo {
       other.tachado == tachado &&
       other.codigo == codigo &&
       other.resaltado == resaltado &&
+      other.color == color &&
       other.enlace == enlace &&
       other.nota == nota;
 
   @override
-  int get hashCode => Object.hash(negrita, cursiva, subrayado, tachado, codigo, resaltado, enlace, nota);
+  int get hashCode => Object.hash(negrita, cursiva, subrayado, tachado, codigo, resaltado, color, enlace, nota);
 }
 
 /// Atributo de formato que se puede poner o quitar a un trozo de texto.
@@ -403,6 +422,19 @@ class Documento {
     return alguno;
   }
 
+  /// Color de la letra entre [ini] y [fin], o null si es el normal o hay varios.
+  int? colorDe(int ini, int fin) {
+    int? color;
+    var primero = true;
+    for (var i = ini; i < fin && i < texto.length; i++) {
+      if (texto[i] == '\n' || texto[i] == marca) continue;
+      if (!primero && estilos[i].color != color) return null;
+      color = estilos[i].color;
+      primero = false;
+    }
+    return color;
+  }
+
   /// Cambia el tipo de las líneas entre [ini] y [fin]. Devuelve el documento y una función que
   /// traslada posiciones del documento viejo al nuevo.
   (Documento, int Function(int)) conLineas(int ini, int fin, Linea Function(Linea l, int i) f) {
@@ -586,8 +618,10 @@ class Documento {
 
   static const _puntuacion = r'\`*_{}[]()#+-.!~=<>|';
 
+  static final _reColor = RegExp('<span style="color:#([0-9a-fA-F]{6})">');
+
   /// Formato en línea: **negrita**, _cursiva_, <u>subrayado</u>, ~~tachado~~, ==resaltado==,
-  /// `código`, [enlace](url) y [[nota]].
+  /// `código`, `<span style="color:#rrggbb">color</span>`, [enlace](url) y [[nota]].
   static (String, List<Estilo>) _enLinea(String s) {
     final b = StringBuffer();
     final e = <Estilo>[];
@@ -675,6 +709,15 @@ class Documento {
             continue;
           }
         }
+        if (c == '<') {
+          final m = _reColor.matchAsPrefix(s, i);
+          final j = m == null ? -1 : s.indexOf('</span>', m.end);
+          if (m != null && j > m.end && j < fin) {
+            leer(m.end, j, base.conColor(int.parse(m.group(1)!, radix: 16)));
+            i = j + 7;
+            continue;
+          }
+        }
         var hecho = false;
         for (final (d, fmt) in const [
           ('**', Formato.negrita),
@@ -747,6 +790,7 @@ class Documento {
     }
     // Atributos de cada tramo, de fuera a dentro.
     List<String> atributos(Estilo e) => [
+          if (e.color != null) 'color:${e.color!.toRadixString(16).padLeft(6, '0')}',
           if (e.enlace != null) 'enlace:${e.enlace}',
           if (e.nota) 'nota',
           if (e.negrita) 'negrita',
@@ -764,6 +808,7 @@ class Documento {
           'subrayado' => '<u>',
           'resaltado' => '==',
           'codigo' => '`',
+          _ when a.startsWith('color:') => '<span style="color:#${a.substring(6)}">',
           _ => '[',
         };
     String cerrar(String a) => switch (a) {
@@ -774,6 +819,7 @@ class Documento {
           'subrayado' => '</u>',
           'resaltado' => '==',
           'codigo' => '`',
+          _ when a.startsWith('color:') => '</span>',
           _ => '](${a.substring(7)})',
         };
 
@@ -827,7 +873,7 @@ class Documento {
 /// Si un texto pegado parece Markdown (para leerlo con formato).
 bool pareceMarkdown(String s) =>
     s.contains('\n') ||
-    RegExp(r'(\*\*|__|~~|==|`|\[\[|\]\(|<u>)').hasMatch(s) ||
+    RegExp(r'(\*\*|__|~~|==|`|\[\[|\]\(|<u>|<span style="color:#)').hasMatch(s) ||
     RegExp(r'^\s*([-*+] |#{1,6} |> |\d+[.)] )').hasMatch(s);
 
 /// Conversión automática al escribir el principio de una línea, como en Apple Notas:

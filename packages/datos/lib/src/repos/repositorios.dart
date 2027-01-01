@@ -70,8 +70,18 @@ class RepoNotas extends RepoBase {
       (n) => OrderingTerm.desc(n.pinned),
       (n) => OrderingTerm.desc(n.updatedAt),
     ]);
-    return q.watch();
+    if (b.isEmpty) return q.watch();
+    // Las imágenes pegadas van dentro del texto en base64: lo que solo aparece ahí no cuenta.
+    final buscado = b.toLowerCase();
+    return q.watch().map((l) => l
+        .where((n) =>
+            !n.content.contains('(data:image/') ||
+            n.title.toLowerCase().contains(buscado) ||
+            n.content.replaceAll(_reDatosImagen, '').toLowerCase().contains(buscado))
+        .toList());
   }
+
+  static final _reDatosImagen = RegExp(r'\(data:image/[^)]*\)');
 
   Stream<Note?> nota(String id) =>
       (db.select(db.notes)..where((n) => n.id.equals(id))).watchSingleOrNull();
@@ -440,13 +450,14 @@ class RepoRecordatorios extends RepoBase {
     final res = l.toList();
     if (v == VistaRecordatorios.completados && lista == null) {
       res.sort((a, b) => b.completedAt!.compareTo(a.completedAt!));
-    } else if (v == VistaRecordatorios.programados || v == VistaRecordatorios.hoy) {
-      res.sort(_porFecha);
+    } else {
+      res.sort(porFecha);
     }
     return res;
   }
 
-  static int _porFecha(Reminder a, Reminder b) {
+  /// Primero lo que vence antes; lo que no tiene fecha, al final.
+  static int porFecha(Reminder a, Reminder b) {
     final fa = a.fecha, fb = b.fecha;
     if (fa != fb) {
       if (fa == null) return 1;
@@ -456,8 +467,10 @@ class RepoRecordatorios extends RepoBase {
     final ha = a.dueAt, hb = b.dueAt;
     if (ha == null && hb != null) return -1;
     if (hb == null && ha != null) return 1;
-    if (ha != null && hb != null) return ha.compareTo(hb);
-    return b.priority.compareTo(a.priority);
+    if (ha != null && hb != null && ha != hb) return ha.compareTo(hb);
+    if (a.priority != b.priority) return b.priority.compareTo(a.priority);
+    if (a.sortOrder != b.sortOrder) return a.sortOrder.compareTo(b.sortOrder);
+    return a.createdAt.compareTo(b.createdAt);
   }
 }
 

@@ -152,10 +152,13 @@ class _InicioNotasState extends ConsumerState<InicioNotas> {
     await ref.read(notasRepoProvider).aPapelera(n.id);
     if (_nota == n.id) setState(() => _nota = null);
     if (!mounted) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-      content: const Text('Nota movida a la papelera'),
-      action: SnackBarAction(label: 'Deshacer', onPressed: () => ref.read(notasRepoProvider).restaurar(n.id)),
-    ));
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: const Text('Nota movida a la papelera'),
+        persist: false, // con un botón, Flutter lo dejaría puesto para siempre
+        action: SnackBarAction(label: 'Deshacer', onPressed: () => ref.read(notasRepoProvider).restaurar(n.id)),
+      ));
   }
 
   Future<void> _menuNota(Note n, Offset pos) async {
@@ -416,10 +419,13 @@ class _InicioNotasState extends ConsumerState<InicioNotas> {
     final id = _nota!;
     final notaActual = ref.watch(notasRepoProvider).nota(id);
     return StreamBuilder<Note?>(
+      // Con clave: al cambiar de nota no se usan ni un momento los datos de la anterior.
+      key: ValueKey('nota-$id'),
       stream: notaActual,
       builder: (context, snap) {
         final n = snap.data;
-        final enPapelera = n?.trashedAt != null;
+        if (n == null) return const SizedBox.shrink();
+        final enPapelera = n.trashedAt != null;
         final p = Paleta.de(context);
         return EditorNota(
           key: ValueKey('$id-$enPapelera'),
@@ -427,9 +433,7 @@ class _InicioNotasState extends ConsumerState<InicioNotas> {
           enPapelera: enPapelera,
           onNueva: _crear,
           onAbrirNota: (otra) => setState(() => _nota = otra),
-          acciones: n == null
-              ? const []
-              : enPapelera
+          acciones: enPapelera
                   ? [
                       TextButton.icon(
                         icon: const Icon(LucideIcons.rotateCcw, size: 18),

@@ -7,4 +7,5 @@ export 'src/deslizable.dart';
 export 'src/dialogos.dart';
 export 'src/marco.dart';
 export 'src/pila.dart';
+export 'src/teclas.dart';
 export 'src/tema.dart';

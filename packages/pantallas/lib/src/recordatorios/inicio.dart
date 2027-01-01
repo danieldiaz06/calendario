@@ -230,7 +230,8 @@ class _InicioRecordatoriosState extends ConsumerState<InicioRecordatorios> {
     if (buscandoTexto) {
       visibles = todos
           .where((r) => r.parentId == null && (r.title.toLowerCase().contains(q) || r.notes.toLowerCase().contains(q)))
-          .toList();
+          .toList()
+        ..sort(RepoRecordatorios.porFecha);
       titulo = 'Resultados';
       colorTitulo = p.texto;
     } else if (lista != null) {

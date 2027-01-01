@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:diseno/diseno.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'documento.dart';
+import 'imagenes.dart';
 
 const monoespaciada = ['Menlo', 'Consolas', 'Courier New', 'monospace'];
 
@@ -28,6 +30,15 @@ class ControladorNota extends TextEditingController {
   bool editable = true;
 
   String get markdown => _doc.aMarkdown();
+
+  /// La nota se ha cerrado (p. ej. mientras se preparaba una imagen pegada).
+  bool cerrado = false;
+
+  @override
+  void dispose() {
+    cerrado = true;
+    super.dispose();
+  }
 
   void cargarMarkdown(String md, {TextSelection? seleccion}) {
     _doc = Documento.desdeMarkdown(md);
@@ -153,7 +164,12 @@ class ControladorNota extends TextEditingController {
 
   /// El cursor no se queda delante de una viñeta o círculo.
   TextSelection _ajustar(TextSelection s) {
-    if (!s.isValid || !s.isCollapsed || s.baseOffset > _doc.texto.length) return s;
+    if (!s.isValid) return s;
+    final largo = _doc.texto.length;
+    if (s.end > largo) {
+      s = s.copyWith(baseOffset: math.min(s.baseOffset, largo), extentOffset: math.min(s.extentOffset, largo));
+    }
+    if (!s.isCollapsed) return s;
     final o = s.baseOffset;
     final l = _doc.lineaDe(o);
     if (_doc.marcaDe(l) == 1 && o == _doc.inicioDeLinea(l)) return TextSelection.collapsed(offset: o + 1);
@@ -226,6 +242,22 @@ class ControladorNota extends TextEditingController {
     }
     final todo = _doc.tieneFormato(s.start, s.end, f);
     _poner(_doc.conEstilo(s.start, s.end, (e) => f.poner(e, !todo)), s);
+  }
+
+  /// Color de la letra elegida o de lo próximo que se escriba (null = el normal).
+  int? get colorActivo {
+    final s = _sel;
+    return s.isCollapsed ? (_pendiente ?? _doc.estiloAlEscribir(s.baseOffset)).color : _doc.colorDe(s.start, s.end);
+  }
+
+  void ponerColor(int? color) {
+    final s = _sel;
+    if (s.isCollapsed) {
+      _pendiente = (_pendiente ?? _doc.estiloAlEscribir(s.baseOffset)).conColor(color);
+      notifyListeners();
+    } else {
+      _poner(_doc.conEstilo(s.start, s.end, (e) => e.conColor(color)), s);
+    }
   }
 
   /// Tipo de la línea donde está el cursor.
@@ -356,7 +388,32 @@ class ControladorNota extends TextEditingController {
       }
       if (i < d.lineas.length - 1) hijos.add(TextSpan(text: '\n', style: estilo));
     }
+    // Flutter da a una última línea vacía la altura de la anterior: tras una imagen quedaría un
+    // hueco igual de alto. El carácter invisible (solo al pintar) le da la suya.
+    if (_vaciaTrasObjeto) hijos.add(TextSpan(text: '\u200B', style: estiloDeLinea(d.lineas.last, base, p)));
     return TextSpan(style: base, children: hijos);
+  }
+
+  /// La última línea está vacía y detrás de una imagen o un separador.
+  bool get _vaciaTrasObjeto {
+    final n = _doc.lineas.length;
+    return n > 1 && _doc.lineas[n - 2].tipo.esObjeto && _doc.inicioDeLinea(n - 1) == _doc.texto.length;
+  }
+
+  /// Fin, Abajo y Av Pág junto a esa última línea: al final del texto, sin contar el carácter
+  /// invisible que se pinta en ella.
+  KeyEventResult teclaAlFinal(KeyEvent e) {
+    if (e is KeyUpEvent || !selection.isValid || !_vaciaTrasObjeto) return KeyEventResult.ignored;
+    final linea = _doc.lineaDe(selection.extentOffset), ultima = _doc.lineas.length - 1;
+    final baja = e.logicalKey == LogicalKeyboardKey.arrowDown || e.logicalKey == LogicalKeyboardKey.pageDown;
+    if (!(linea == ultima && (baja || e.logicalKey == LogicalKeyboardKey.end)) && !(linea == ultima - 1 && baja)) {
+      return KeyEventResult.ignored;
+    }
+    final fin = _doc.texto.length;
+    selection = HardwareKeyboard.instance.isShiftPressed
+        ? selection.copyWith(extentOffset: fin)
+        : TextSelection.collapsed(offset: fin);
+    return KeyEventResult.handled;
   }
 
   List<InlineSpan> _tramos(int ini, int fin, TextStyle estiloLinea, Paleta p, bool mono) {
@@ -401,7 +458,7 @@ class ControladorNota extends TextEditingController {
       fontStyle: e.cursiva ? FontStyle.italic : null,
       decoration: decoraciones.isEmpty ? null : TextDecoration.combine(decoraciones),
       decorationColor: e.enlace != null ? p.acento : null,
-      color: e.enlace != null || e.nota ? p.acento : null,
+      color: e.color != null ? Color(0xFF000000 | e.color!) : (e.enlace != null || e.nota ? p.acento : null),
       backgroundColor: e.resaltado
           ? const Color(0xFFFFD54F).withValues(alpha: 0.45)
           : (e.codigo ? p.lateral : null),
@@ -506,6 +563,21 @@ class ControladorNota extends TextEditingController {
         ),
       );
     }
+    final pegada = l.url.startsWith(prefijoDatos);
+    final bytes = pegada ? bytesDeDatos(l.url) : null;
+    final tamano = pegada ? tamanoDeDatos(l.url) : null;
+    Widget fallo(BuildContext _, Object _, StackTrace? _) => Container(
+          padding: const EdgeInsets.all(Esp.x3),
+          color: p.linea.withValues(alpha: 0.3),
+          child: Row(children: [
+            Icon(LucideIcons.imageOff, size: 18, color: p.secundario),
+            const SizedBox(width: Esp.x2),
+            Expanded(
+              child: Text(l.alt.isEmpty ? 'No se pudo cargar la imagen' : l.alt,
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: Tipo.secundario.copyWith(color: p.secundario)),
+            ),
+          ]),
+        );
     return WidgetSpan(
       alignment: PlaceholderAlignment.bottom,
       child: FractionallySizedBox(
@@ -514,32 +586,48 @@ class ControladorNota extends TextEditingController {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: Esp.x2),
           child: GestureDetector(
-            onTap: () => launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication),
+            onTap: pegada ? null : () => launchUrl(Uri.parse(l.url), mode: LaunchMode.externalApplication),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(radio),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 340),
-                child: Image.network(
-                  l.url,
-                  key: ValueKey('imagen-${l.url}'),
-                  fit: BoxFit.contain,
-                  alignment: Alignment.centerLeft,
-                  semanticLabel: l.alt.isEmpty ? null : l.alt,
-                  loadingBuilder: (context, hijo, progreso) =>
-                      progreso == null ? hijo : SizedBox(height: 160, child: Center(child: CircularProgressIndicator(color: p.secundario))),
-                  errorBuilder: (_, _, _) => Container(
-                    padding: const EdgeInsets.all(Esp.x3),
-                    color: p.linea.withValues(alpha: 0.3),
-                    child: Row(children: [
-                      Icon(LucideIcons.imageOff, size: 18, color: p.secundario),
-                      const SizedBox(width: Esp.x2),
-                      Expanded(
-                        child: Text(l.alt.isEmpty ? 'No se pudo cargar la imagen' : l.alt,
-                            maxLines: 2, overflow: TextOverflow.ellipsis, style: Tipo.secundario.copyWith(color: p.secundario)),
-                      ),
-                    ]),
-                  ),
-                ),
+                child: bytes != null && tamano != null
+                    // A su tamaño como mucho: una imagen pequeña no se estira.
+                    ? Align(
+                        alignment: Alignment.centerLeft,
+                        heightFactor: 1,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: tamano.$1.toDouble()),
+                          child: AspectRatio(
+                            aspectRatio: tamano.$1 / tamano.$2,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(radio),
+                              child: Image.memory(
+                                bytes,
+                                key: ValueKey('pegada-${l.url.hashCode}'),
+                                fit: BoxFit.contain,
+                                gaplessPlayback: true,
+                                semanticLabel: l.alt.isEmpty ? 'Imagen' : l.alt,
+                                errorBuilder: fallo,
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    : pegada
+                        ? Builder(builder: (context) => fallo(context, l, null))
+                        : Image.network(
+                            l.url,
+                            key: ValueKey('imagen-${l.url}'),
+                            fit: BoxFit.contain,
+                            alignment: Alignment.centerLeft,
+                            semanticLabel: l.alt.isEmpty ? null : l.alt,
+                            loadingBuilder: (context, hijo, progreso) => progreso == null
+                                ? hijo
+                                : SizedBox(
+                                    height: 160, child: Center(child: CircularProgressIndicator(color: p.secundario))),
+                            errorBuilder: fallo,
+                          ),
               ),
             ),
           ),
@@ -561,16 +649,28 @@ abstract final class Portapapeles {
   static Future<void> pegar(ControladorNota c) async {
     final datos = await Clipboard.getData(Clipboard.kTextPlain);
     final t = datos?.text;
-    if (t == null || t.isEmpty) return;
-    c.pegar(t);
+    if (t != null && t.isNotEmpty) {
+      c.pegar(t);
+      return;
+    }
+    final imagen = await leerImagen();
+    if (imagen == null) return;
+    final url = await imagenADatos(imagen);
+    if (url != null && !c.cerrado) c.insertarObjeto(Linea(TipoLinea.imagen, url: url));
   }
+
+  /// Imagen del portapapeles (los tests ponen otra).
+  static Future<Uint8List?> Function() leerImagen = imagenDelPortapapeles;
 
   /// Atajos de teclado del cuerpo: copiar, cortar, pegar, deshacer y formato.
   static Map<ShortcutActivator, VoidCallback> atajos(ControladorNota c) {
     final res = <ShortcutActivator, VoidCallback>{};
-    for (final mod in [(control: true, meta: false), (control: false, meta: true)]) {
+    // Cmd solo en Apple. En Windows es la tecla Windows: si se quedaba «pulsada» (Win+Mayús+S,
+    // Win+V…), las letras c, x, v, z, y, b, i, u se tomaban por atajos y no se escribían.
+    final apple = defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS;
+    for (final cmd in [false, if (apple) true]) {
       SingleActivator k(LogicalKeyboardKey t, {bool shift = false}) =>
-          SingleActivator(t, control: mod.control, meta: mod.meta, shift: shift);
+          SingleActivator(t, control: !cmd, meta: cmd, shift: shift);
       res[k(LogicalKeyboardKey.keyC)] = () => copiar(c);
       res[k(LogicalKeyboardKey.keyX)] = () => copiar(c, cortar: true);
       res[k(LogicalKeyboardKey.keyV)] = () => pegar(c);

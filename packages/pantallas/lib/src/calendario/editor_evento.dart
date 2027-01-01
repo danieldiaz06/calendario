@@ -312,6 +312,7 @@ class _EditorEventoState extends ConsumerState<EditorEvento> {
     if (alcance == Alcance.todos || (alcance == Alcance.siguientes && _desfase == 0)) {
       avisos?.showSnackBar(SnackBar(
         content: const Text('Evento movido a Eliminados recientemente'),
+        persist: false, // con un botón, Flutter lo dejaría puesto para siempre
         action: SnackBarAction(label: 'Deshacer', onPressed: () => _repo.restaurar(e!.id)),
       ));
     }

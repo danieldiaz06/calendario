@@ -116,7 +116,8 @@ class AppBase extends ConsumerWidget {
       supportedLocales: const [Locale('es', 'ES')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: router,
-      builder: (context, child) => PuertaSesion(nombreApp: titulo, icono: icono, child: child!),
+      builder: (context, child) =>
+          SoltarTeclas(child: PuertaSesion(nombreApp: titulo, icono: icono, child: child!)),
     );
   }
 }
