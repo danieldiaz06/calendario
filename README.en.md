@@ -26,7 +26,7 @@ The interface is in Spanish.
 Every push to `main` builds the app on GitHub Actions and publishes a new release. The app checks this repository's
 releases when it starts and every 6 hours, downloads the new version in the background, verifies its SHA-256 and
 switches to it on the next start. It connects to GitHub for that and sends none of your data. On Android the first
-update asks for permission; from Android 12 on, later ones install themselves when you leave the app. On Linux, alerts only fire while the app is open.
+update asks for permission; from Android 12 on, later ones install themselves when you leave the app. On Linux, alerts only fire while the app is open. On Windows the app does not stay in the background: Windows delivers the alerts, and at sign-in the app starts hidden for a moment to sync and schedule them.
 
 ## Use your data from Claude
 
