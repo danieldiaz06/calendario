@@ -10,6 +10,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'controlador.dart';
 import 'documento.dart';
+import 'imagenes.dart';
+import 'imagenes_web.dart';
 import 'markdown.dart';
 
 const _retrasoGuardado = Duration(milliseconds: 600);
@@ -236,6 +238,8 @@ class EditorNotaState extends ConsumerState<EditorNota> {
       _cuerpo.sustituirConEstilo(_inicioMenu, c, '', Estilo.nada);
       if (o.separador) {
         _cuerpo.insertarObjeto(const Linea(TipoLinea.separador));
+      } else if (o.imagen) {
+        _ponerImagenes(_tecladoEnPantalla ? SelectorImagenes.galeria : SelectorImagenes.archivos);
       } else if (o.nota) {
         _cuerpo.sustituirConEstilo(_cuerpo.selection.baseOffset, _cuerpo.selection.baseOffset, '[[', Estilo.nada);
       } else if (o.tipo != null && o.tipo != _cuerpo.lineaActual.tipo) {
@@ -318,7 +322,12 @@ class EditorNotaState extends ConsumerState<EditorNota> {
   Future<void> _adjuntar(Offset pos) async {
     final sel = _cuerpo.selection;
     final v = await menuEn<String>(context, pos, [
-      opcionMenu('imagen', LucideIcons.image, 'Imagen desde un enlace'),
+      if (_tecladoEnPantalla) ...[
+        opcionMenu('galeria', LucideIcons.images, 'Fotos de la galería'),
+        opcionMenu('camara', LucideIcons.camera, 'Hacer una foto'),
+      ],
+      opcionMenu('archivos', LucideIcons.image, _tecladoEnPantalla ? 'Imagen de Archivos' : 'Imagen del equipo'),
+      opcionMenu('imagen', LucideIcons.imagePlus, 'Imagen desde un enlace'),
       opcionMenu('web', LucideIcons.link, 'Enlace web'),
       opcionMenu('nota', LucideIcons.link2, 'Enlace a otra nota'),
       opcionMenu('separador', LucideIcons.minus, 'Separador'),
@@ -326,11 +335,18 @@ class EditorNotaState extends ConsumerState<EditorNota> {
     if (!mounted || v == null) return;
     if (sel.isValid) _cuerpo.selection = sel;
     switch (v) {
+      case 'galeria':
+        await _ponerImagenes(SelectorImagenes.galeria);
+      case 'camara':
+        await _ponerImagenes(SelectorImagenes.camara);
+      case 'archivos':
+        await _ponerImagenes(SelectorImagenes.archivos);
       case 'imagen':
         final url = await pedirTexto(context, titulo: 'Añadir imagen', hint: 'https://…/foto.jpg', aceptar: 'Añadir');
         if (url == null || !mounted) return;
-        if (sel.isValid) _cuerpo.selection = sel;
-        _conCursor(() => _cuerpo.insertarObjeto(Linea(TipoLinea.imagen, url: url.contains('://') ? url : 'https://$url')));
+        final imagen = await ImagenesWeb.imagenDe(url.contains('://') ? url : 'https://$url');
+        if (!mounted) return;
+        _conCursor(() => _cuerpo.insertarObjeto(Linea(TipoLinea.imagen, url: direccionMarkdown(imagen))));
       case 'web':
         await _insertarEnlace(sel);
       case 'nota':
@@ -343,16 +359,47 @@ class EditorNotaState extends ConsumerState<EditorNota> {
     }
   }
 
+  /// Elige imágenes y las mete en la nota, una debajo de otra.
+  Future<void> _ponerImagenes(Future<List<Uint8List>> Function() elegir) async {
+    final avisos = ScaffoldMessenger.maybeOf(context);
+    void avisar(String t) => avisos?.showSnackBar(SnackBar(content: Text(t)));
+    final List<Uint8List> fotos;
+    try {
+      fotos = await elegir();
+    } catch (e) {
+      debugPrint('Imágenes: $e');
+      avisar('No se pudieron abrir las imágenes. Comprueba los permisos de la app.');
+      return;
+    }
+    var fallos = 0;
+    for (final f in fotos) {
+      final url = await imagenADatos(f);
+      if (!mounted) return;
+      if (url == null) {
+        fallos++;
+      } else {
+        _conCursor(() => _cuerpo.insertarObjeto(Linea(TipoLinea.imagen, url: url)));
+      }
+    }
+    if (fallos > 0) avisar(fallos == 1 ? 'No se pudo leer una imagen' : 'No se pudieron leer $fallos imágenes');
+  }
+
   Future<void> _insertarEnlace(TextSelection sel) async {
     final url = await pedirTexto(context, titulo: 'Añadir enlace', hint: 'https://…', aceptar: 'Añadir');
     if (url == null || !mounted) return;
     final destino = url.contains('://') ? url : 'https://$url';
     if (sel.isValid) _cuerpo.selection = sel;
+    (int, String)? puesto;
     _conCursor(() {
       final s = _cuerpo.selection;
-      final texto = s.isCollapsed ? (Uri.tryParse(destino)?.host ?? destino) : s.textInside(_cuerpo.text);
-      _cuerpo.sustituirConEstilo(s.start, s.end, texto.replaceAll(marca, ''), Estilo(enlace: destino));
+      final texto = (s.isCollapsed ? (Uri.tryParse(destino)?.host ?? destino) : s.textInside(_cuerpo.text)).replaceAll(marca, '');
+      if (s.isCollapsed) puesto = (s.start, texto);
+      _cuerpo.sustituirConEstilo(s.start, s.end, texto, Estilo(enlace: destino));
     });
+    // Si lleva a una imagen, se ve la imagen (salvo que se haya puesto sobre un texto elegido).
+    if (puesto case (final ini, final texto) when await ImagenesWeb.esImagen(destino)) {
+      _cuerpo.enlaceAImagen(ini, texto, destino);
+    }
   }
 
   Future<void> _abrirEnlaceNota(String titulo) async {

@@ -34,7 +34,7 @@ String vistaPrevia(String md, {int max = 140}) {
 
 /// Opciones del menú "/" (en el ordenador, para no tener que ir al panel de formato).
 class OpcionBloque {
-  const OpcionBloque(this.nombre, this.icono, {this.tipo, this.separador = false, this.nota = false});
+  const OpcionBloque(this.nombre, this.icono, {this.tipo, this.separador = false, this.nota = false, this.imagen = false});
   final String nombre;
   final IconData icono;
 
@@ -44,6 +44,9 @@ class OpcionBloque {
 
   /// Empieza un enlace a otra nota ("[[").
   final bool nota;
+
+  /// Elige imágenes del equipo.
+  final bool imagen;
 }
 
 const opcionesBloque = <OpcionBloque>[
@@ -56,6 +59,7 @@ const opcionesBloque = <OpcionBloque>[
   OpcionBloque('Lista de tareas', LucideIcons.listTodo, tipo: TipoLinea.tarea),
   OpcionBloque('Cita', LucideIcons.textQuote, tipo: TipoLinea.cita),
   OpcionBloque('Monoespaciado', LucideIcons.code, tipo: TipoLinea.mono),
+  OpcionBloque('Imagen', LucideIcons.image, imagen: true),
   OpcionBloque('Separador', LucideIcons.minus, separador: true),
   OpcionBloque('Enlace a nota', LucideIcons.link2, nota: true),
 ];

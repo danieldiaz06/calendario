@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'tema.dart';
+
 /// Pantallas apiladas como en iOS: la de arriba entra desde la derecha y se puede
 /// cerrar deslizando desde el borde izquierdo (el dedo arrastra la pantalla).
 ///
@@ -128,6 +130,7 @@ class _PilaDeslizableState extends State<PilaDeslizable> with SingleTickerProvid
     final total = niveles.length + (_saliente != null ? 1 : 0);
     final indiceCima = total - 1;
     final hayCima = total > 1;
+    final fondo = Paleta.de(context).fondo;
 
     return LayoutBuilder(builder: (context, c) {
       final ancho = c.maxWidth;
@@ -161,7 +164,8 @@ class _PilaDeslizableState extends State<PilaDeslizable> with SingleTickerProvid
                     child: Transform.translate(
                       offset: Offset(dx, 0),
                       child: DecoratedBox(
-                        decoration: BoxDecoration(boxShadow: [
+                        // Opaca: si no, durante el paso se ve la pantalla de debajo a través de la de arriba.
+                        decoration: BoxDecoration(color: fondo, boxShadow: [
                           if (sombra) BoxShadow(color: Colors.black.withValues(alpha: 0.2 * v), blurRadius: 16),
                         ]),
                         position: DecorationPosition.background,

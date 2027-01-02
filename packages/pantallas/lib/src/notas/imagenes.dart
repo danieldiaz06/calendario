@@ -2,10 +2,13 @@ import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data' show BytesBuilder;
+import 'dart:ui' as ui;
 
 import 'package:ffi/ffi.dart';
+import 'package:file_selector/file_selector.dart' as fs;
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
+import 'package:image_picker/image_picker.dart';
 
 /// Imágenes pegadas en una nota. Se guardan dentro de la propia nota (data:image/…;base64),
 /// reducidas, para que se sincronicen con ella y se vean sin conexión.
@@ -52,7 +55,62 @@ final _tamanos = <String, (int, int)>{};
 }
 
 /// Reduce la imagen y la convierte en una dirección `data:`. Null si no es una imagen.
-Future<String?> imagenADatos(Uint8List bytes) => compute(reducirImagen, bytes);
+Future<String?> imagenADatos(Uint8List bytes) async {
+  final url = await compute(reducirImagen, bytes);
+  if (url != null) return url;
+  // Formatos que solo lee el sistema (HEIC de las fotos del iPhone).
+  try {
+    final codec = await ui.instantiateImageCodec(bytes);
+    final foto = (await codec.getNextFrame()).image;
+    final png = await foto.toByteData(format: ui.ImageByteFormat.png);
+    foto.dispose();
+    codec.dispose();
+    return png == null ? null : await compute(reducirImagen, png.buffer.asUint8List());
+  } catch (_) {
+    return null;
+  }
+}
+
+/// De dónde se eligen las imágenes de una nota (los tests ponen otros).
+abstract final class SelectorImagenes {
+  static Future<List<Uint8List>> Function() galeria = _deGaleria;
+  static Future<List<Uint8List>> Function() camara = _deCamara;
+  static Future<List<Uint8List>> Function() archivos = _deArchivos;
+}
+
+/// Fotos de una vez: van dentro de la nota y se sincronizan con ella.
+const maximoImagenes = 10;
+
+Future<List<Uint8List>> _leer(Iterable<XFile> fotos) async =>
+    [for (final f in fotos.take(maximoImagenes)) await f.readAsBytes()];
+
+Future<List<Uint8List>> _deGaleria() async => _leer(await ImagePicker().pickMultiImage(
+      maxWidth: _ladoMayor.toDouble(),
+      maxHeight: _ladoMayor.toDouble(),
+      imageQuality: 85,
+      limit: maximoImagenes,
+      requestFullMetadata: false, // sin pedir permiso para toda la fototeca
+    ));
+
+Future<List<Uint8List>> _deCamara() async {
+  final f = await ImagePicker().pickImage(
+    source: ImageSource.camera,
+    maxWidth: _ladoMayor.toDouble(),
+    maxHeight: _ladoMayor.toDouble(),
+    imageQuality: 85,
+    requestFullMetadata: false,
+  );
+  return _leer([?f]);
+}
+
+Future<List<Uint8List>> _deArchivos() async => _leer(await fs.openFiles(acceptedTypeGroups: const [
+      fs.XTypeGroup(
+        label: 'Imágenes',
+        extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'],
+        mimeTypes: ['image/*'],
+        uniformTypeIdentifiers: ['public.image'],
+      ),
+    ]));
 
 String? reducirImagen(Uint8List bytes) {
   img.Image? i;

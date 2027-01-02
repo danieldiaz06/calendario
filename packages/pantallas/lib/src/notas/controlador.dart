@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'documento.dart';
 import 'imagenes.dart';
+import 'imagenes_web.dart';
 
 const monoespaciada = ['Menlo', 'Consolas', 'Courier New', 'monospace'];
 
@@ -297,6 +298,22 @@ class ControladorNota extends TextEditingController {
   void insertarObjeto(Linea objeto) {
     final (r, c) = _doc.insertarObjeto(_sel.end, objeto);
     _poner(r, TextSelection.collapsed(offset: c));
+  }
+
+  /// Cambia el enlace recién puesto en [ini] (se lee [texto]) por la imagen a la que lleva. No hace
+  /// nada si mientras se averiguaba se ha seguido escribiendo en su línea o se ha borrado.
+  void enlaceAImagen(int ini, String texto, String url) {
+    final fin = ini + texto.length;
+    if (cerrado || fin > _doc.texto.length || _doc.texto.substring(ini, fin) != texto) return;
+    final l = _doc.lineaDe(ini);
+    if (_doc.finDeLinea(l) != fin || _doc.lineas[l].tipo == TipoLinea.mono) return;
+    // El cursor, si ya estaba más abajo, se queda donde estaba.
+    final s = _sel;
+    final resto = s.isCollapsed && s.end > fin ? _doc.texto.length - s.end : null;
+    final (sin, c) = _doc.reemplazar(ini, fin, Documento.vacio);
+    final (r, c2) = sin.insertarObjeto(c, Linea(TipoLinea.imagen, url: direccionMarkdown(url)));
+    _pendiente = null;
+    _poner(r, TextSelection.collapsed(offset: resto == null ? c2 : r.texto.length - resto));
   }
 
   /// Sustituye el texto de [ini] a [fin] por [texto] con el estilo dado (enlaces a notas, webs).
@@ -650,7 +667,15 @@ abstract final class Portapapeles {
     final datos = await Clipboard.getData(Clipboard.kTextPlain);
     final t = datos?.text;
     if (t != null && t.isNotEmpty) {
-      c.pegar(t);
+      final url = soloDireccion(t);
+      if (url == null || !c.selection.isValid) {
+        c.pegar(t);
+        return;
+      }
+      // Un enlace a una imagen se ve como imagen; al deshacer vuelve a ser el enlace.
+      final ini = c.selection.start;
+      c.pegar(url);
+      if (await ImagenesWeb.esImagen(url)) c.enlaceAImagen(ini, url, url);
       return;
     }
     final imagen = await leerImagen();
