@@ -18,11 +18,18 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
   bool _listo = false;
   static const _maximo = 60;
 
+  /// En Windows los avisos los entrega el sistema con la app cerrada, así que de los eventos que
+  /// se repiten se dejan puestos varios: los siguientes se programan al volver a abrirla.
+  static const _repeticionesWindows = 7;
+
+  /// Identificador de la repetición [n] de un evento (la primera usa el del evento).
+  static String _idRepeticion(String id, int n) => n == 0 ? id : '$id#$n';
+
   Future<void> iniciar(String nombreApp) async {
     if (!(Platform.isIOS || Platform.isWindows || Platform.isMacOS || Platform.isAndroid || Platform.isLinux)) return;
     final nombre = nombreApp[0].toUpperCase() + nombreApp.substring(1);
     await _plugin.initialize(
-      // Tocar un aviso en Windows enseña la ventana (la app puede estar oculta en la bandeja).
+      // Tocar un aviso en Windows enseña la ventana (si estaba cerrada, Windows la abre oculta para esto).
       onDidReceiveNotificationResponse: (r) {
         // Los botones «Cerrar» y «Parar» solo quitan el aviso.
         if (r.notificationResponseType == NotificationResponseType.selectedNotification) _mostrarVentana();
@@ -80,7 +87,7 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
     try {
       await const MethodChannel('misapps/ventana').invokeMethod<void>('mostrar');
     } catch (_) {
-      // Las apps sin bandeja (Notas, Recordatorios) no tienen el canal: ya se abren solas.
+      // Notas y Recordatorios no tienen el canal: ya se abren solas.
     }
   }
 
@@ -181,7 +188,9 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
     if (Platform.isIOS) await _alarmas.cancelar(id);
     _temporizadores.remove(id)?.cancel();
     try {
-      await _plugin.cancel(id: idNumerico(id));
+      for (var n = 0; n < (Platform.isWindows ? _repeticionesWindows : 1); n++) {
+        await _plugin.cancel(id: idNumerico(_idRepeticion(id, n)));
+      }
     } catch (e) {
       debugPrint('No se pudo cancelar el aviso: $e');
     }
@@ -199,11 +208,16 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
           alarma: r.alarm);
     } else if (r is Event) {
       await cancelar(r.id);
-      final c = proximoAvisoEvento(r, Tiempo.ahoraUtc());
-      if (c == null) return;
-      await _programarEn(r.id, c, r.title.isEmpty ? 'Evento' : r.title, _cuerpoEvento(r, c), alarma: r.alarm);
+      final proximos = proximosAvisosEvento(r, Tiempo.ahoraUtc(), Platform.isWindows ? _repeticionesWindows : 1);
+      for (final (n, c) in proximos.indexed) {
+        await _programarEvento(r, n, c);
+      }
     }
   }
+
+  Future<void> _programarEvento(Event e, int n, DateTime cuando) => _programarEn(
+      _idRepeticion(e.id, n), cuando, e.title.isEmpty ? 'Evento' : e.title, _cuerpoEvento(e, cuando),
+      alarma: e.alarm);
 
   String _cuerpoEvento(Event e, DateTime aviso) {
     final min = e.alertMinutes ?? 0;
@@ -215,20 +229,27 @@ class Avisos implements AvisosRecordatorios, AvisosEventos {
   Future<void> sincronizar(List<Object> elementos) async {
     if (!_listo) return;
     final ahora = Tiempo.ahoraUtc();
-    final previstos = <(DateTime, Object)>[];
+    final previstos = <(DateTime, Object, int)>[];
     for (final x in elementos) {
       if (x is Reminder && x.dueAt != null && x.completedAt == null && x.dueAt!.isAfter(ahora)) {
-        previstos.add((x.dueAt!, x));
+        previstos.add((x.dueAt!, x, 0));
       } else if (x is Event) {
-        final c = proximoAvisoEvento(x, ahora);
-        if (c != null) previstos.add((c, x));
+        final proximos = proximosAvisosEvento(x, ahora, Platform.isWindows ? _repeticionesWindows : 1);
+        for (final (n, c) in proximos.indexed) {
+          previstos.add((c, x, n));
+        }
       }
     }
     previstos.sort((a, b) => a.$1.compareTo(b.$1));
     await _cancelarPendientes();
     if (Platform.isIOS) await _alarmas.cancelarTodas();
     for (final p in previstos.take(_maximo)) {
-      await programar(p.$2);
+      final x = p.$2;
+      if (Platform.isWindows && x is Event) {
+        await _programarEvento(x, p.$3, p.$1);
+      } else {
+        await programar(x);
+      }
     }
   }
 }
@@ -262,18 +283,22 @@ class AlarmasIos {
 }
 
 /// Instante del próximo aviso de un evento (considerando repeticiones).
-DateTime? proximoAvisoEvento(Event e, DateTime ahora) {
+DateTime? proximoAvisoEvento(Event e, DateTime ahora) => proximosAvisosEvento(e, ahora, 1).firstOrNull;
+
+/// Los próximos avisos de un evento, como mucho [maximo] (uno solo si no se repite).
+List<DateTime> proximosAvisosEvento(Event e, DateTime ahora, int maximo) {
   final min = e.alertMinutes;
-  if (min == null || e.deletedAt != null || e.trashedAt != null) return null;
+  if (min == null || e.deletedAt != null || e.trashedAt != null) return const [];
+  final avisos = <DateTime>[];
   final hoy = Fecha.deInstante(ahora);
   final ocs = RepoEventos.expandir([e], hoy.sumarDias(-1), hoy.sumarDias(400));
   for (final o in ocs) {
     final inicio = o.inicio ?? o.dia.aLas(9, 0);
     final aviso = inicio.subtract(Duration(minutes: min));
-    if (aviso.isAfter(ahora)) return aviso;
-    if (Repeticion.de(e.repeat) == Repeticion.ninguna) break;
+    if (aviso.isAfter(ahora)) avisos.add(aviso);
+    if (avisos.length >= maximo || Repeticion.de(e.repeat) == Repeticion.ninguna) break;
   }
-  return null;
+  return avisos;
 }
 
 const opcionesAviso = <int?>[null, 0, 5, 10, 15, 30, 60, 120, 1440];

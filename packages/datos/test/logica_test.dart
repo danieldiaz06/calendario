@@ -173,6 +173,10 @@ void main() {
       );
       expect(proximoAvisoEvento(e, DateTime.utc(2026, 12, 7, 12)), DateTime.utc(2026, 12, 8, 8, 45));
       expect(proximoAvisoEvento(e.copyWith(repeat: 'none'), DateTime.utc(2026, 12, 7, 12)), isNull);
+      expect(proximosAvisosEvento(e, DateTime.utc(2026, 12, 7, 12), 3),
+          [for (final d in [8, 9, 10]) DateTime.utc(2026, 12, d, 8, 45)]);
+      expect(proximosAvisosEvento(e.copyWith(repeat: 'none'), DateTime.utc(2026, 12, 7, 8), 3),
+          [DateTime.utc(2026, 12, 7, 8, 45)]);
     });
   });
 

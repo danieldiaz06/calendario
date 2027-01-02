@@ -39,6 +39,10 @@ En Android, la primera actualización pide permiso; desde Android 12 las siguien
 3. Se actualiza sola y conserva tus datos.
 4. Para desinstalar: Configuración → Aplicaciones → Aplicaciones instaladas.
 
+No se queda en segundo plano: los avisos los entrega Windows con la app cerrada. Al iniciar sesión se abre un momento sin
+ventana, sincroniza, programa los próximos avisos y se cierra. Lo que añadas en otro dispositivo avisa en el PC desde la
+siguiente vez que se abra la app o inicies sesión.
+
 ## Instalar en Linux
 
 1. Descarga `Calendario-x86_64.AppImage` y dale permiso para ejecutarse: `chmod +x Calendario-x86_64.AppImage`.

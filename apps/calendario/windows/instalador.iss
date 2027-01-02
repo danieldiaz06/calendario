@@ -56,8 +56,10 @@ Name: "{autoprograms}\Calendario"; Filename: "{app}\Calendario.exe"
 Name: "{autodesktop}\Calendario"; Filename: "{app}\Calendario.exe"; Tasks: escritorio
 
 [Registry]
-; Arranca con Windows, oculto junto al reloj, para que los avisos lleguen con la ventana cerrada.
+; Al iniciar Windows se abre un momento sin ventana: sincroniza, programa los avisos y se cierra.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Calendario"; ValueData: """{app}\Calendario.exe"" --segundo-plano"; Flags: uninsdeletevalue
+; Para que tocar un aviso abra la app si está cerrada (el mismo GUID que en avisos.dart).
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{7b0f3d1e-5a8c-4c2e-9f61-2d8a1b3c4e03}\LocalServer32"; ValueType: string; ValueData: """{app}\Calendario.exe"""; Flags: uninsdeletekey
 
 [Run]
 ; Windows guarda los iconos en caché: así la barra de tareas y el escritorio enseñan el nuevo.
@@ -75,7 +77,7 @@ begin
   Result := WizardSilent and (ExpandConstant('{param:reabrir}') <> '');
 end;
 
-// Sigue abierta en segundo plano: se cierra antes de copiar los archivos nuevos.
+// Puede seguir abierta: se cierra antes de copiar los archivos nuevos.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Codigo: Integer;

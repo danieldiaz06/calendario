@@ -10,8 +10,8 @@
 
 #include "win32_window.h"
 
-// Ventana de Calendario. Se queda en segundo plano (icono junto al reloj) para que
-// los avisos de eventos y recordatorios lleguen aunque la ventana esté cerrada.
+// Ventana de Calendario. Al cerrarla se oculta, deja los avisos programados en Windows (que los
+// entrega con la app cerrada) y termina: no se queda en segundo plano.
 class FlutterWindow : public Win32Window {
  public:
   // |oculta|: arranca sin enseñar la ventana (al iniciar Windows).
@@ -31,15 +31,11 @@ class FlutterWindow : public Win32Window {
  private:
   void Mostrar();
   void Ocultar();
-  void PonerIconoBandeja();
-  void QuitarIconoBandeja();
-  void MenuBandeja();
 
   flutter::DartProject project_;
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> canal_;
   bool oculta_;
-  bool icono_puesto_ = false;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

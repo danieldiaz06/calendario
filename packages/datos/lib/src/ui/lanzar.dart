@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:diseno/diseno.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,6 +24,7 @@ Future<void> lanzarApp({
   await Actualizador.instancia.iniciar(nombre, segundoPlano: segundoPlano);
   Config.vueltaIos = 'com.misapps.$nombre://login-callback';
   final nucleo = await Nucleo.abrir(nombre: nombre, tablas: tablas, conAvisos: conAvisos);
+  _cerrarDeVerdad(nucleo, segundoPlano: segundoPlano);
   final tema = await TemaElegido.leer();
   final calendarios = await PrefsCalendarios.leer();
   runApp(ProviderScope(
@@ -30,6 +35,34 @@ Future<void> lanzarApp({
     ],
     child: app,
   ));
+}
+
+/// Calendario en Windows no se queda en segundo plano: al ocultarse la ventana (o al arrancar con
+/// Windows, sin ventana) sincroniza, deja los avisos programados en el sistema y termina.
+void _cerrarDeVerdad(Nucleo nucleo, {required bool segundoPlano}) {
+  if (defaultTargetPlatform != TargetPlatform.windows) return;
+  const canal = MethodChannel('misapps/ventana');
+  Future<void> terminar() async {
+    try {
+      await canal.invokeMethod<void>('terminarSiOculta');
+    } catch (_) {
+      // Notas y Recordatorios no tienen el canal: se cierran con su ventana.
+    }
+  }
+
+  canal.setMethodCallHandler((llamada) async {
+    if (llamada.method != 'oculta') return;
+    await nucleo.ponerAlDia(maximo: const Duration(seconds: 15));
+    await terminar();
+  });
+  if (!segundoPlano) return;
+  unawaited(() async {
+    // Un momento por si la ha abierto Windows al tocar un aviso: entonces se enseña y no se cierra.
+    await Future<void>.delayed(const Duration(seconds: 5));
+    await nucleo.ponerAlDia(maximo: const Duration(seconds: 60), insistir: true);
+    await Actualizador.instancia.comprobar().timeout(const Duration(seconds: 90), onTimeout: () {});
+    await terminar();
+  }());
 }
 
 /// Apariencia elegida (Sistema, Claro u Oscuro). Se guarda en el dispositivo.

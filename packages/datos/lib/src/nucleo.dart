@@ -149,7 +149,33 @@ class Nucleo extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _reprogramarAvisos() async {
+  Future<void> _avisosEnCurso = Future.value();
+
+  /// De uno en uno: dos pasadas a la vez dejarían avisos repetidos.
+  Future<void> _reprogramarAvisos() => _avisosEnCurso = _avisosEnCurso.then((_) => _programarAvisos());
+
+  /// Sube y baja lo pendiente y deja los avisos programados, para poder cerrar la app.
+  /// Con [insistir], reintenta hasta tener conexión (al iniciar Windows la red tarda).
+  Future<void> ponerAlDia({required Duration maximo, bool insistir = false}) async {
+    final limite = DateTime.now().add(maximo);
+    final m = motor;
+    while (m != null) {
+      final queda = limite.difference(DateTime.now());
+      if (queda <= Duration.zero) break;
+      try {
+        await m.sincronizar().timeout(queda);
+        // Si ya había una en marcha, la segunda recoge los últimos cambios.
+        await m.sincronizar().timeout(queda);
+      } on TimeoutException {
+        break;
+      }
+      if (!insistir || m.estado == EstadoSync.alDia) break;
+      await Future<void>.delayed(const Duration(seconds: 5));
+    }
+    await _reprogramarAvisos();
+  }
+
+  Future<void> _programarAvisos() async {
     try {
       // Todos juntos: sincronizar() cancela los pendientes y programa los más próximos.
       await avisos?.sincronizar([

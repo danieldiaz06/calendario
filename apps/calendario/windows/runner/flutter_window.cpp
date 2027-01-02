@@ -1,18 +1,16 @@
 #include "flutter_window.h"
 
 #include <flutter/standard_method_codec.h>
-#include <shellapi.h>
 
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
-#include "resource.h"
 
 namespace {
-constexpr UINT kMensajeBandeja = WM_APP + 1;
-constexpr UINT kIdIcono = 1;
-constexpr UINT kOrdenAbrir = 1001;
-constexpr UINT kOrdenSalir = 1002;
+// Si Dart no terminara a tiempo, la app oculta se cierra igualmente.
+constexpr UINT_PTR kTemporizadorCierre = 0xCA1E;
+constexpr UINT kMaximoAlCerrar = 30 * 1000;
+constexpr UINT kMaximoSegundoPlano = 4 * 60 * 1000;
 }  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project, bool oculta)
@@ -53,6 +51,10 @@ bool FlutterWindow::OnCreate() {
         if (llamada.method_name() == "mostrar") {
           Mostrar();
           resultado->Success();
+        } else if (llamada.method_name() == "terminarSiOculta") {
+          resultado->Success();
+          // Fuera de esta llamada: cerrar la ventana destruye el motor de Flutter.
+          if (oculta_) ::PostMessageW(GetHandle(), WM_TIMER, kTemporizadorCierre, 0);
         } else {
           resultado->NotImplemented();
         }
@@ -67,12 +69,11 @@ bool FlutterWindow::OnCreate() {
   // window is shown. It is a no-op if the first frame hasn't completed yet.
   flutter_controller_->ForceRedraw();
 
-  PonerIconoBandeja();
+  if (oculta_) ::SetTimer(GetHandle(), kTemporizadorCierre, kMaximoSegundoPlano, nullptr);
   return true;
 }
 
 void FlutterWindow::OnDestroy() {
-  QuitarIconoBandeja();
   canal_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
@@ -85,6 +86,7 @@ void FlutterWindow::Mostrar() {
   HWND w = GetHandle();
   if (!w) return;
   oculta_ = false;
+  ::KillTimer(w, kTemporizadorCierre);
   if (::IsIconic(w)) {
     ::ShowWindow(w, SW_RESTORE);
   } else {
@@ -99,70 +101,16 @@ void FlutterWindow::Ocultar() {
   if (!w) return;
   oculta_ = true;
   ::ShowWindow(w, SW_HIDE);
-}
-
-void FlutterWindow::PonerIconoBandeja() {
-  HWND w = GetHandle();
-  if (!w) return;
-  NOTIFYICONDATAW datos = {};
-  datos.cbSize = sizeof(datos);
-  datos.hWnd = w;
-  datos.uID = kIdIcono;
-  datos.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
-  datos.uCallbackMessage = kMensajeBandeja;
-  datos.hIcon = static_cast<HICON>(::LoadImageW(
-      ::GetModuleHandle(nullptr), MAKEINTRESOURCEW(IDI_APP_ICON), IMAGE_ICON,
-      ::GetSystemMetrics(SM_CXSMICON), ::GetSystemMetrics(SM_CYSMICON), 0));
-  wcscpy_s(datos.szTip, L"Calendario: avisos activos");
-  icono_puesto_ = ::Shell_NotifyIconW(NIM_ADD, &datos) == TRUE;
-}
-
-void FlutterWindow::QuitarIconoBandeja() {
-  if (!icono_puesto_) return;
-  NOTIFYICONDATAW datos = {};
-  datos.cbSize = sizeof(datos);
-  datos.hWnd = GetHandle();
-  datos.uID = kIdIcono;
-  ::Shell_NotifyIconW(NIM_DELETE, &datos);
-  icono_puesto_ = false;
-}
-
-void FlutterWindow::MenuBandeja() {
-  HWND w = GetHandle();
-  HMENU menu = ::CreatePopupMenu();
-  if (!menu) return;
-  ::AppendMenuW(menu, MF_STRING, kOrdenAbrir, L"Abrir Calendario");
-  ::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-  ::AppendMenuW(menu, MF_STRING, kOrdenSalir, L"Salir (sin avisos en el PC)");
-  ::SetMenuDefaultItem(menu, kOrdenAbrir, FALSE);
-  POINT p;
-  ::GetCursorPos(&p);
-  // Necesario para que el menú se cierre al pulsar fuera.
-  ::SetForegroundWindow(w);
-  const UINT orden = ::TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY,
-                                      p.x, p.y, 0, w, nullptr);
-  ::DestroyMenu(menu);
-  if (orden == kOrdenAbrir) {
-    Mostrar();
-  } else if (orden == kOrdenSalir) {
-    ::DestroyWindow(w);
-  }
+  ::SetTimer(w, kTemporizadorCierre, kMaximoAlCerrar, nullptr);
+  if (canal_) canal_->InvokeMethod("oculta", nullptr);
 }
 
 LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
-  static const UINT barra_creada = ::RegisterWindowMessageW(L"TaskbarCreated");
-
   if (message == MensajeMostrar()) {
     Mostrar();
-    return 0;
-  }
-  if (message == barra_creada) {
-    // El explorador se ha reiniciado: hay que volver a poner el icono.
-    icono_puesto_ = false;
-    PonerIconoBandeja();
     return 0;
   }
   switch (message) {
@@ -171,20 +119,13 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       if (wparam) ::DestroyWindow(hwnd);
       return 0;
     case WM_CLOSE:
-      // Cerrar la ventana no cierra la app: sigue avisando desde la bandeja.
+      // Se oculta al momento y termina en cuanto sube los cambios y deja los avisos programados.
       Ocultar();
       return 0;
-    case kMensajeBandeja:
-      switch (LOWORD(lparam)) {
-        case WM_LBUTTONUP:
-        case WM_LBUTTONDBLCLK:
-          Mostrar();
-          return 0;
-        case WM_RBUTTONUP:
-        case WM_CONTEXTMENU:
-          MenuBandeja();
-          return 0;
-      }
+    case WM_TIMER:
+      if (wparam != kTemporizadorCierre) break;
+      ::KillTimer(hwnd, kTemporizadorCierre);
+      if (oculta_) ::DestroyWindow(hwnd);
       return 0;
   }
 

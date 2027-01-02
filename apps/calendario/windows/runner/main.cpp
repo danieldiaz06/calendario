@@ -7,9 +7,11 @@
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
-  // «--segundo-plano»: al iniciar Windows, sin ventana (solo para que lleguen los avisos).
+  // «--segundo-plano»: al iniciar Windows, sin ventana: sincroniza, programa los avisos y termina.
+  // «-Embedding»: la abre Windows al tocar un aviso; se enseña solo si se ha tocado el aviso.
   const bool segundo_plano =
-      command_line != nullptr && wcsstr(command_line, L"--segundo-plano") != nullptr;
+      command_line != nullptr && (wcsstr(command_line, L"--segundo-plano") != nullptr ||
+                                  wcsstr(command_line, L"-Embedding") != nullptr);
 
   // Una sola copia: si ya está abierta (quizá oculta), se enseña esa y esta termina.
   HANDLE instancia = ::CreateMutexW(nullptr, TRUE, L"Local\\MisApps.Calendario");

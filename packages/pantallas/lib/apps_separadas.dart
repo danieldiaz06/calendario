@@ -68,7 +68,7 @@ enum AppSeparada {
     AppSeparada.notas => const InicioNotas(empezarEnTodas: true),
   };
 
-  /// Qué avisa en este dispositivo. En Windows, Calendario se queda en segundo plano y avisa
+  /// Qué avisa en este dispositivo. En Windows, Calendario programa los avisos
   /// de todo (eventos y recordatorios); Recordatorios no, para que no lleguen repetidos.
   List<EspecTabla> get avisosAqui => !Platform.isWindows
       ? conAvisos
@@ -83,7 +83,8 @@ enum AppSeparada {
     tablas: tablas,
     conAvisos: avisosAqui,
     app: AppSola(app: this),
-    segundoPlano: argumentos.contains('--segundo-plano'),
+    // «-Embedding»: la abre Windows al tocar un aviso con la app cerrada.
+    segundoPlano: argumentos.contains('--segundo-plano') || argumentos.contains('-Embedding'),
   );
 }
 
