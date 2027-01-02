@@ -120,6 +120,13 @@ class WidgetPlugin: NSObject, FlutterPlugin {
       result(ClaveDispositivo.valor)
       return
     }
+    if call.method == "servidor" {
+      if let carpeta = GrupoCompartido.carpeta, let url = call.arguments as? String {
+        try? Data(url.utf8).write(to: carpeta.appendingPathComponent("servidor.txt"), options: .atomic)
+      }
+      result(nil)
+      return
+    }
     if call.method == "recargar" {
       WidgetCenter.shared.reloadAllTimelines()
       result(nil)

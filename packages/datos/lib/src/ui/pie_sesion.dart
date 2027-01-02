@@ -6,8 +6,9 @@ import '../actualizador.dart';
 import '../nucleo.dart';
 import '../sync/motor_sync.dart';
 import 'asistente.dart';
+import 'bienvenida.dart';
 
-/// Muestra el login si hace falta; si no, la app. Sincroniza al volver a primer plano.
+/// La primera vez pregunta dónde guardar los datos; con servidor pide entrar; si no, enseña la app. Sincroniza al volver a primer plano.
 class PuertaSesion extends ConsumerStatefulWidget {
   const PuertaSesion({super.key, required this.nombreApp, required this.icono, required this.child});
 
@@ -21,6 +22,8 @@ class PuertaSesion extends ConsumerStatefulWidget {
 
 class _PuertaSesionState extends ConsumerState<PuertaSesion> {
   late final AppLifecycleListener _ciclo;
+  bool _cambiando = false;
+  String? _preguntado;
 
   @override
   void initState() {
@@ -37,18 +40,38 @@ class _PuertaSesionState extends ConsumerState<PuertaSesion> {
   @override
   Widget build(BuildContext context) {
     final n = ref.watch(nucleoProvider);
+    final servidor = n.servidor;
+    if (!n.listo && servidor != null && _preguntado != servidor.url) {
+      _preguntado = servidor.url;
+      WidgetsBinding.instance.addPostFrameCallback((_) => n.refrescarAccesos());
+    }
     return AnimatedSwitcher(
       duration: duracion,
       switchInCurve: curva,
       child: n.listo
           ? KeyedSubtree(key: const ValueKey('app'), child: widget.child)
-          : PantallaAcceso(
+          // Estas pantallas van fuera del navegador: su propio Overlay permite seleccionar y pegar texto.
+          : Overlay.wrap(
               key: const ValueKey('acceso'),
-              nombreApp: widget.nombreApp,
-              icono: widget.icono,
-              onEntrar: n.entrar,
-              onCrearCuenta: n.crearCuenta,
-              onGoogle: Config.conServidor ? n.entrarConGoogle : null,
+              child: n.sinElegir || servidor == null || _cambiando
+                  ? PantallaBienvenida(
+                      key: ValueKey('bienvenida-$_cambiando'),
+                      nombreApp: widget.nombreApp,
+                      icono: widget.icono,
+                      enServidor: _cambiando,
+                      onVolver: _cambiando ? () => setState(() => _cambiando = false) : null,
+                    )
+                  : PantallaAcceso(
+                      key: ValueKey('acceso-${servidor.url}'),
+                      nombreApp: widget.nombreApp,
+                      icono: widget.icono,
+                      onEntrar: n.entrar,
+                      onCrearCuenta: n.accesos.registro ? n.crearCuenta : null,
+                      onGoogle: n.accesos.google ? n.entrarConGoogle : null,
+                      servidor: Uri.parse(servidor.url).host,
+                      onCambiarServidor: () => setState(() => _cambiando = true),
+                      onSinCuenta: n.usarLocal,
+                    ),
             ),
     );
   }
@@ -84,8 +107,15 @@ class PieSesion extends ConsumerWidget {
           Expanded(
             child: Tooltip(
               message: n.motor?.ultimoError ?? (n.usuario?.email ?? texto),
-              child: Text(texto,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: Tipo.secundario.copyWith(color: color)),
+              child: InkWell(
+                key: const ValueKey('sincronizacion'),
+                onTap: () => abrirSincronizacion(context),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Esp.x2),
+                  child: Text(texto,
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: Tipo.secundario.copyWith(color: color)),
+                ),
+              ),
             ),
           ),
           ListenableBuilder(
@@ -99,6 +129,14 @@ class PieSesion extends ConsumerWidget {
                   )
                 : const SizedBox.shrink(),
           ),
+          if (n.modoLocal)
+            BotonIcono(
+              key: const ValueKey('conectar-sincronizacion'),
+              icono: LucideIcons.cloudUpload,
+              ayuda: 'Sincronizar con mi servidor',
+              color: p.secundario,
+              onPressed: () => abrirSincronizacion(context),
+            ),
           if (!n.modoLocal && n.usuario != null) ...[
             if (Theme.of(context).platform == TargetPlatform.iOS)
               BotonIcono(

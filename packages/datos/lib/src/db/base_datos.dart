@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 
 part 'base_datos.g.dart';
 
@@ -147,4 +148,62 @@ class BaseDatos extends _$BaseDatos {
           await delete(t).go();
         }
       });
+
+  Future<String?> _marca(String nombre) async =>
+      (await customSelect('SELECT cursor FROM sync_state WHERE tabla = ?', variables: [Variable(nombre)])
+              .getSingleOrNull())
+          ?.read<String?>('cursor');
+
+  Future<void> _marcar(String nombre, String valor) => customStatement(
+        'INSERT INTO sync_state (tabla, cursor) VALUES (?, ?) '
+        'ON CONFLICT(tabla) DO UPDATE SET cursor = excluded.cursor',
+        [nombre, valor],
+      );
+
+  /// Lo que hay en el dispositivo ya no es solo una copia del servidor: la próxima cuenta lo recibe.
+  Future<void> conservarAlCambiarDeCuenta() => _marcar('__conservar', '1');
+
+  /// Deja los datos listos para sincronizar con la cuenta [id]:
+  ///  * la misma de antes, o la primera: no cambia nada (lo pendiente se sube);
+  ///  * otra, tras usar la app sin servidor o cambiar de servidor: se le sube una copia de todo;
+  ///  * otra cuenta del mismo servidor: se vacía lo de la anterior.
+  Future<void> prepararCuenta(String id) => transaction(() async {
+        final previa = await _marca('__usuario');
+        if (previa != null && previa != id) {
+          await _marca('__conservar') != null ? await _pasarACuenta(id) : await vaciar();
+        }
+        await customStatement("DELETE FROM sync_state WHERE tabla = '__conservar'");
+        await _marcar('__usuario', id);
+      });
+
+  /// Cada fila lleva un identificador nuevo (el viejo puede seguir en la otra cuenta), calculado a partir
+  /// del anterior: Calendario y Recordatorios guardan las mismas filas y así no se duplican.
+  Future<void> _pasarACuenta(String cuenta) async {
+    String nuevo(String id) => const Uuid().v5(Namespace.url.value, '$cuenta/$id');
+    const enlaces = {
+      'folders': <String>[],
+      'notes': ['folder_id'],
+      'reminder_lists': <String>[],
+      'reminders': ['list_id', 'parent_id'],
+      'calendars': <String>[],
+      'events': ['calendar_id'],
+    };
+    for (final MapEntry(key: tabla, value: columnas) in enlaces.entries) {
+      await customStatement('DELETE FROM $tabla WHERE deleted_at IS NOT NULL');
+      for (final f in await customSelect('SELECT * FROM $tabla').get()) {
+        final id = f.read<String>('id');
+        await customStatement(
+          'UPDATE $tabla SET id = ?, ${[for (final c in columnas) '$c = ?, '].join()}'
+          'dirty = 1, rev = rev + 1, server_updated_at = NULL WHERE id = ?',
+          [
+            nuevo(id),
+            for (final c in columnas) f.read<String?>(c) == null ? null : nuevo(f.read<String>(c)),
+            id,
+          ],
+        );
+      }
+    }
+    await customStatement('DELETE FROM sync_state');
+    notifyUpdates({for (final t in allTables) TableUpdate.onTable(t)});
+  }
 }

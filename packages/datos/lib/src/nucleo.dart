@@ -14,15 +14,21 @@ import 'avisos.dart';
 import 'db/base_datos.dart';
 import 'logica/tiempo.dart';
 import 'repos/repositorios.dart';
+import 'servidor.dart';
 import 'sync/esquema.dart';
 import 'sync/motor_sync.dart';
 import 'sync/remoto_supabase.dart';
 
-/// Configuración inyectada con --dart-define (desde los secrets de GitHub).
 abstract final class Config {
-  static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-  static const supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
-  static bool get conServidor => supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
+  static const _url = String.fromEnvironment('SUPABASE_URL');
+  static const _clave = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+
+  /// El servidor que llevaban dentro las versiones que no dejaban elegirlo (--dart-define, opcional).
+  /// Solo sirve para que los dispositivos que ya lo usaban sigan igual: ver [Servidor.elegida].
+  static Servidor? get servidorAnterior {
+    if (_url.isEmpty || _clave.isEmpty) return null;
+    return Servidor(_url.endsWith('/') ? _url.substring(0, _url.length - 1) : _url, _clave);
+  }
 
   /// Vuelta del acceso con Google. Las dos deben estar en Supabase → Authentication → URL Configuration.
   /// Cada app tiene la suya (`com.misapps.<app>://login-callback`); la pone lanzarApp.
@@ -33,7 +39,7 @@ abstract final class Config {
 
 /// Punto de entrada a datos, sesión y sincronización de una app.
 class Nucleo extends ChangeNotifier {
-  Nucleo._(this.db, this.tablas, this.cliente, this.avisos, [List<EspecTabla>? conAvisos])
+  Nucleo._(this.db, this.tablas, this.avisos, this._eleccion, [List<EspecTabla>? conAvisos])
       : conAvisos = conAvisos ?? tablas {
     notas = RepoNotas(db, alCambiar: _cambioLocal);
     recordatorios = RepoRecordatorios(db,
@@ -42,11 +48,24 @@ class Nucleo extends ChangeNotifier {
   }
 
   /// Sin servidor ni avisos: solo para tests y capturas.
-  factory Nucleo.local(BaseDatos db, List<EspecTabla> tablas) => Nucleo._(db, tablas, null, null);
+  factory Nucleo.local(BaseDatos db, List<EspecTabla> tablas, {Eleccion eleccion = const Eleccion.local()}) =>
+      Nucleo._(db, tablas, null, eleccion);
 
   final BaseDatos db;
   final List<EspecTabla> tablas;
-  final SupabaseClient? cliente;
+
+  /// Conexión con el servidor elegido; null si los datos están solo en este dispositivo.
+  SupabaseClient? get cliente => _cliente;
+  SupabaseClient? _cliente;
+
+  Eleccion _eleccion;
+  Servidor? get servidor => _eleccion.servidor;
+
+  /// Aún no se ha dicho dónde guardar los datos (primera vez que se abre).
+  bool get sinElegir => !_eleccion.hecha;
+
+  /// Qué formas de entrar tiene el servidor (se preguntan al enseñar el acceso).
+  AccesosServidor accesos = const AccesosServidor();
   final Avisos? avisos;
 
   /// Tablas cuyos avisos programa esta app (Calendario muestra recordatorios pero no los avisa:
@@ -65,11 +84,11 @@ class Nucleo extends ChangeNotifier {
   EstadoSync _estado = EstadoSync.sinCuenta;
   EstadoSync get estado => _estado;
 
-  bool get modoLocal => cliente == null;
+  bool get modoLocal => servidor == null;
   User? get usuario => cliente?.auth.currentUser;
 
-  /// La app puede usarse: hay sesión o no hay servidor configurado.
-  bool get listo => modoLocal || usuario != null;
+  /// La app puede usarse: hay sesión o se ha elegido usarla sin servidor.
+  bool get listo => !sinElegir && (modoLocal || usuario != null);
 
   static Future<Nucleo> abrir({
     required String nombre,
@@ -78,18 +97,16 @@ class Nucleo extends ChangeNotifier {
   }) async {
     Tiempo.iniciar();
     final db = BaseDatos(driftDatabase(name: nombre));
-    SupabaseClient? cliente;
-    if (Config.conServidor) {
-      await Supabase.initialize(url: Config.supabaseUrl, publishableKey: Config.supabaseKey);
-      cliente = Supabase.instance.client;
-    }
+    final usadaAntes =
+        await db.customSelect("SELECT 1 FROM sync_state WHERE tabla = '__usuario'").getSingleOrNull() != null;
+    final eleccion = await Servidor.elegida(anterior: Config.servidorAnterior, usadaAntes: usadaAntes);
     final avisos = Avisos();
     try {
       await avisos.iniciar(nombre);
     } catch (e) {
       debugPrint('Avisos no disponibles: $e');
     }
-    final n = Nucleo._(db, tablas, cliente, avisos, conAvisos);
+    final n = Nucleo._(db, tablas, avisos, eleccion, conAvisos);
     await n._arrancar();
     return n;
   }
@@ -98,34 +115,80 @@ class Nucleo extends ChangeNotifier {
     if (tablas.contains(especNotes)) await notas.purgarPapelera();
     if (tablas.contains(especReminders)) await recordatorios.purgarPapelera();
     if (tablas.contains(especEvents)) await eventos.purgarPapelera();
-    final c = cliente;
-    if (c != null) {
-      _subAuth = c.auth.onAuthStateChange.listen((s) {
-        if (s.event == AuthChangeEvent.signedIn || s.event == AuthChangeEvent.initialSession) {
-          if (s.session != null) _conSesion(s.session!.user);
-        } else if (s.event == AuthChangeEvent.signedOut) {
-          _sinSesion();
-        }
-        notifyListeners();
-      });
-      if (c.auth.currentUser != null) await _conSesion(c.auth.currentUser!);
-    }
+    if (servidor != null) await _abrirServidor(servidor!);
     await _reprogramarAvisos();
   }
 
-  Future<void> _conSesion(User u) async {
+  Future<void> _abrirServidor(Servidor s) async {
+    await Supabase.initialize(url: s.url, publishableKey: s.clave);
+    final c = _cliente = Supabase.instance.client;
+    _subAuth = c.auth.onAuthStateChange.listen((s) {
+      if (s.event == AuthChangeEvent.signedIn || s.event == AuthChangeEvent.initialSession) {
+        if (s.session != null) _conSesion(s.session!.user);
+      } else if (s.event == AuthChangeEvent.signedOut) {
+        _sinSesion();
+      }
+      notifyListeners();
+    });
+    if (c.auth.currentUser != null) await _conSesion(c.auth.currentUser!);
+  }
+
+  Future<void> _cerrarServidor() async {
+    await _subAuth?.cancel();
+    _subAuth = null;
+    await _sinSesion();
+    if (_cliente == null) return;
+    _cliente = null;
+    await Supabase.instance.dispose();
+  }
+
+  /// Empieza a usar [s] (ya comprobado). Lo que hay en el dispositivo se sube al entrar con la cuenta.
+  Future<void> conectar(Servidor s, AccesosServidor accesosDe) async {
+    if (_cliente != null) {
+      await _salirSinFallar();
+      await _cerrarServidor();
+    }
+    if (s.url != servidor?.url) await db.conservarAlCambiarDeCuenta();
+    await s.guardar();
+    _eleccion = Eleccion.con(s);
+    accesos = accesosDe;
+    await _abrirServidor(s);
+    notifyListeners();
+  }
+
+  /// Deja los datos solo en este dispositivo: la cuenta y lo que tenga el servidor no se tocan.
+  Future<void> usarLocal() async {
+    if (_cliente != null) {
+      await _salirSinFallar();
+      await _cerrarServidor();
+      await db.conservarAlCambiarDeCuenta();
+    }
+    await Servidor.guardarLocal();
+    _eleccion = const Eleccion.local();
+    notifyListeners();
+    await _reprogramarAvisos();
+  }
+
+  /// Vuelve a preguntar qué formas de entrar admite el servidor; sin conexión se quedan las que había.
+  Future<void> refrescarAccesos() async {
+    final s = servidor;
+    if (s == null) return;
+    try {
+      final a = await s.comprobar(const []);
+      if (s.url != servidor?.url) return;
+      accesos = a;
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void>? _entrando;
+
+  /// De una en una: al arrancar, la sesión guardada llega por dos caminos a la vez.
+  Future<void> _conSesion(User u) => _entrando ??= _abrirSesion(u).whenComplete(() => _entrando = null);
+
+  Future<void> _abrirSesion(User u) async {
     if (motor != null) return;
-    // Si entra otro usuario, se vacían los datos locales del anterior.
-    final previo = await db
-        .customSelect("SELECT cursor FROM sync_state WHERE tabla = '__usuario'")
-        .getSingleOrNull();
-    final idPrevio = previo?.read<String?>('cursor');
-    if (idPrevio != null && idPrevio != u.id) await db.vaciar();
-    await db.customStatement(
-      "INSERT INTO sync_state (tabla, cursor) VALUES ('__usuario', ?) "
-      'ON CONFLICT(tabla) DO UPDATE SET cursor = excluded.cursor',
-      [u.id],
-    );
+    await db.prepararCuenta(u.id);
     final remoto = RemotoSupabase(cliente!, tablas);
     final m = MotorSync(db, remoto, tablas);
     _remoto = remoto;
@@ -279,6 +342,15 @@ class Nucleo extends ChangeNotifier {
   Future<void> salir() async {
     await motor?.sincronizar();
     await cliente?.auth.signOut();
+  }
+
+  /// Sin conexión no se puede avisar al servidor, pero la sesión se deja igualmente.
+  Future<void> _salirSinFallar() async {
+    try {
+      await salir().timeout(const Duration(seconds: 15));
+    } catch (e) {
+      debugPrint('No se pudo cerrar la sesión en el servidor: $e');
+    }
   }
 
   Future<int> pendientes() async => (await motor?.pendientes()) ?? 0;

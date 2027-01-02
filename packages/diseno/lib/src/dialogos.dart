@@ -149,6 +149,9 @@ class PantallaAcceso extends StatefulWidget {
     required this.onEntrar,
     required this.onCrearCuenta,
     this.onGoogle,
+    this.servidor,
+    this.onCambiarServidor,
+    this.onSinCuenta,
   });
 
   final String nombreApp;
@@ -156,10 +159,17 @@ class PantallaAcceso extends StatefulWidget {
 
   /// Devuelven un mensaje de error o null si todo fue bien.
   final Future<String?> Function(String email, String clave) onEntrar;
-  final Future<String?> Function(String email, String clave) onCrearCuenta;
 
-  /// Acceso con Google (null si no hay servidor).
+  /// null si el servidor no admite cuentas nuevas.
+  final Future<String?> Function(String email, String clave)? onCrearCuenta;
+
+  /// Acceso con Google (null si el servidor no lo tiene activado).
   final Future<String?> Function()? onGoogle;
+
+  /// Servidor en el que se entra, para no escribir la contraseña en otro sin darse cuenta.
+  final String? servidor;
+  final VoidCallback? onCambiarServidor;
+  final VoidCallback? onSinCuenta;
 
   @override
   State<PantallaAcceso> createState() => _PantallaAccesoState();
@@ -187,7 +197,7 @@ class _PantallaAccesoState extends State<PantallaAcceso> {
       _ocupado = true;
       _mensaje = null;
     });
-    final r = _crear ? await widget.onCrearCuenta(email, clave) : await widget.onEntrar(email, clave);
+    final r = _crear && widget.onCrearCuenta != null ? await widget.onCrearCuenta!(email, clave) : await widget.onEntrar(email, clave);
     if (!mounted) return;
     setState(() {
       _ocupado = false;
@@ -278,15 +288,16 @@ class _PantallaAccesoState extends State<PantallaAcceso> {
                         : Text(_crear ? 'Crear cuenta' : 'Entrar'),
                   ),
                   const SizedBox(height: Esp.x2),
-                  TextButton(
-                    onPressed: _ocupado
-                        ? null
-                        : () => setState(() {
-                              _crear = !_crear;
-                              _mensaje = null;
-                            }),
-                    child: Text(_crear ? 'Ya tengo cuenta' : 'Crear una cuenta'),
-                  ),
+                  if (_crear || widget.onCrearCuenta != null)
+                    TextButton(
+                      onPressed: _ocupado
+                          ? null
+                          : () => setState(() {
+                                _crear = !_crear;
+                                _mensaje = null;
+                              }),
+                      child: Text(_crear ? 'Ya tengo cuenta' : 'Crear una cuenta'),
+                    ),
                   AnimatedSize(
                     duration: duracion,
                     curve: curva,
@@ -300,6 +311,25 @@ class _PantallaAccesoState extends State<PantallaAcceso> {
                                     color: _mensajeEsError ? rojo : p.secundario)),
                           ),
                   ),
+                  if (widget.servidor != null) ...[
+                    const SizedBox(height: Esp.x4),
+                    Divider(color: p.linea),
+                    const SizedBox(height: Esp.x2),
+                    Text('Servidor: ${widget.servidor}',
+                        textAlign: TextAlign.center, style: Tipo.secundario.copyWith(color: p.secundario)),
+                    Wrap(alignment: WrapAlignment.center, children: [
+                      TextButton(
+                        key: const ValueKey('cambiar-servidor'),
+                        onPressed: _ocupado ? null : widget.onCambiarServidor,
+                        child: const Text('Cambiar'),
+                      ),
+                      TextButton(
+                        key: const ValueKey('sin-cuenta'),
+                        onPressed: _ocupado ? null : widget.onSinCuenta,
+                        child: const Text('Usar sin cuenta'),
+                      ),
+                    ]),
+                  ],
                 ]),
               ),
             ),

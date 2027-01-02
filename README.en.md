@@ -2,16 +2,17 @@
 
 <h1 align="center">Calendario</h1>
 
-<p align="center">Events and calendars on Windows, Linux, Android and iPhone, offline-first and synced to my account.</p>
+<p align="center">Events and calendars on Windows, Linux, Android and iPhone, offline-first and, if you want, synced to your own server.</p>
 
-<p align="center"><i>Calendario</i> is Spanish for calendar. Part of my productivity apps: <a href="https://github.com/danieldiaz06/calendario">Calendario</a> · <a href="https://github.com/danieldiaz06/recordatorios">Recordatorios</a> · <a href="https://github.com/danieldiaz06/notas">Notas</a>, sharing one account and one set of data through their <a href="https://github.com/danieldiaz06/servidor">server</a>.</p>
+<p align="center"><i>Calendario</i> is Spanish for calendar. Part of my productivity apps: <a href="https://github.com/danieldiaz06/calendario">Calendario</a> · <a href="https://github.com/danieldiaz06/recordatorios">Recordatorios</a> · <a href="https://github.com/danieldiaz06/notas">Notas</a>, able to share data through a <a href="https://github.com/danieldiaz06/servidor">server</a>.</p>
 
 <p align="center"><a href="README.md">Leer en español</a></p>
 
 ![Calendario on Windows](docs/screenshots/calendario.png)
 
-It shares one account and its data with Recordatorios and Notas: it works
-offline and syncs with the [server](https://github.com/danieldiaz06/servidor) (Supabase) when online.
+It works without an account or a connection, keeping data on your device. To use it on several, it syncs with
+**your own** Supabase server, hosted or with Docker ([how to set it up](https://github.com/danieldiaz06/servidor/blob/main/docs/servidor-propio.en.md)),
+and shares data with Recordatorios and Notas. There is no public server: mine is personal.
 The interface is in Spanish.
 
 ## Download
@@ -30,7 +31,7 @@ update asks for permission; from Android 12 on, later ones install themselves wh
 
 ## Use your data from Claude
 
-The app can create an MCP connector link so an AI assistant can read and change your data on request.
+With your own server and its [connector installed](https://github.com/danieldiaz06/servidor/blob/main/docs/servidor-propio.en.md#optional), the app can create an MCP connector link so an AI assistant can read and change your data on request.
 See the [server](https://github.com/danieldiaz06/servidor) for details.
 
 ## Development

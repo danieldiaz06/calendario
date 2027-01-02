@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logica/tiempo.dart';
 import '../nucleo.dart';
+import 'bienvenida.dart';
 
 /// Un enlace activo para un asistente de IA.
 class EnlaceIa {
@@ -47,7 +48,7 @@ class ServicioAsistente {
       },
       crear: (nombre) async {
         final token = await c.rpc<String>('asistente_crear_enlace', params: {'p_nombre': nombre});
-        return '${Config.supabaseUrl}/functions/v1/asistente/$token';
+        return '${n.servidor!.url}/functions/v1/asistente/$token';
       },
       quitar: (id) => c.rpc<void>('asistente_revocar', params: {'p_id': id}),
     );
@@ -155,7 +156,15 @@ class _PanelAsistenteState extends State<PanelAsistente> {
           'cambiar tus eventos, recordatorios y notas cuando se lo pidas.',
           style: Tipo.texto.copyWith(color: p.secundario),
         ),
-        const SizedBox(height: Esp.x4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: abrirGuiaServidor,
+            icon: const Icon(LucideIcons.bookOpen, size: 16),
+            label: const Text('Instalar antes el conector en mi servidor'),
+          ),
+        ),
+        const SizedBox(height: Esp.x3),
         if (_nuevo != null) ...[
           Container(
             key: const ValueKey('enlace-nuevo'),
@@ -234,7 +243,7 @@ class _PanelAsistenteState extends State<PanelAsistente> {
 /// Crea el enlace del widget del iPhone (solo lectura; desactiva el anterior) y devuelve su URL.
 Future<String> crearEnlaceWidget(Nucleo n) async {
   final token = await n.cliente!.rpc<String>('widget_crear_enlace');
-  return '${Config.supabaseUrl}/functions/v1/asistente/$token';
+  return '${n.servidor!.url}/functions/v1/asistente/$token';
 }
 
 Future<void> abrirWidgetIphone(BuildContext context, Future<String> Function() crear) =>

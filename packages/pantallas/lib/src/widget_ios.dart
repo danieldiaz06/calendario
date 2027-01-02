@@ -152,6 +152,7 @@ class _PublicadorWidgetState extends ConsumerState<PublicadorWidget> {
   Timer? _recarga;
   String? _ultimo;
   bool _registrado = false;
+  String? _servidor;
 
   bool get _activo => !kIsWeb && Platform.isIOS;
 
@@ -209,6 +210,15 @@ class _PublicadorWidgetState extends ConsumerState<PublicadorWidget> {
   Future<void> _publicar() async {
     final json = _json();
     if (json == null) return;
+    final servidor = ref.read(nucleoProvider).servidor?.url ?? '';
+    if (servidor != _servidor) {
+      try {
+        // El widget pregunta a este servidor; vacío: solo lee lo que deja la app.
+        await PublicadorWidget.canal.invokeMethod<void>('servidor', servidor);
+      } catch (_) {}
+      _servidor = servidor;
+      _registrado = false;
+    }
     if (!_registrado) unawaited(_registrar());
     if (json == _ultimo) return;
     try {

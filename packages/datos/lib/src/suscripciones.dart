@@ -108,14 +108,19 @@ class Suscripciones extends Notifier<Map<String, Suscripcion>> {
 
   Future<Map<String, dynamic>> _pedir(Map<String, dynamic> cuerpo) async {
     final c = _cliente;
-    if (c == null) throw const ErrorSuscripcion('Hace falta iniciar sesión y tener conexión');
+    if (c == null) {
+      throw const ErrorSuscripcion('Para suscribirte a un calendario, activa antes la sincronización con tu servidor');
+    }
     try {
       final r = await c.functions.invoke('suscripciones', body: cuerpo).timeout(const Duration(seconds: 90));
       return (r.data as Map).cast<String, dynamic>();
     } on FunctionException catch (e) {
       final d = e.details;
       final msg = d is Map && d['error'] is String ? d['error'] as String : null;
-      throw ErrorSuscripcion(msg ?? 'No se pudo (error ${e.status})');
+      throw ErrorSuscripcion(msg ??
+          (e.status == 404
+              ? 'Tu servidor no tiene instalada la función «suscripciones» (está en la guía)'
+              : 'No se pudo (error ${e.status})'));
     } on TimeoutException {
       throw const ErrorSuscripcion('El calendario tarda demasiado en responder');
     } catch (e) {

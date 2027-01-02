@@ -16,6 +16,8 @@ env:
   FLUTTER_VERSION: "3.50.2"
   # Cada compilación tiene su número: las apps lo comparan con el publicado para actualizarse solas.
   COMPILACION: ${{ github.run_number }}
+  # SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY (secrets) son el servidor que llevaban las versiones que no dejaban
+  # elegirlo: solo lo conservan los dispositivos que ya lo usaban. Una instalación nueva no lo utiliza.
 
 jobs:
   pruebas:

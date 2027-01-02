@@ -2,17 +2,17 @@
 
 <h1 align="center">Calendario</h1>
 
-<p align="center">Eventos y calendarios en Windows, Linux, Android y iPhone, sin conexión y sincronizados con mi cuenta.</p>
+<p align="center">Eventos y calendarios en Windows, Linux, Android y iPhone, sin conexión y, si quieres, sincronizados con tu propio servidor.</p>
 
-<p align="center">Forma parte de mis apps de productividad: <a href="https://github.com/danieldiaz06/calendario">Calendario</a> · <a href="https://github.com/danieldiaz06/recordatorios">Recordatorios</a> · <a href="https://github.com/danieldiaz06/notas">Notas</a>, que comparten cuenta y datos a través de su <a href="https://github.com/danieldiaz06/servidor">servidor</a>.</p>
+<p align="center">Forma parte de mis apps de productividad: <a href="https://github.com/danieldiaz06/calendario">Calendario</a> · <a href="https://github.com/danieldiaz06/recordatorios">Recordatorios</a> · <a href="https://github.com/danieldiaz06/notas">Notas</a>, que pueden compartir datos a través de un <a href="https://github.com/danieldiaz06/servidor">servidor</a>.</p>
 
 <p align="center"><a href="README.en.md">Read in English</a></p>
 
 ![Calendario en Windows](docs/screenshots/calendario.png)
 
-Comparte cuenta y datos con Recordatorios y Notas: funciona sin conexión
-y se sincroniza con el servidor ([servidor](https://github.com/danieldiaz06/servidor), Supabase)
-cuando hay red.
+Funciona sin cuenta ni conexión, con los datos solo en tu dispositivo. Si la quieres en varios, se sincroniza con
+**tu propio servidor** Supabase, en su web o con Docker ([cómo montarlo](https://github.com/danieldiaz06/servidor/blob/main/docs/servidor-propio.md)),
+y comparte datos con Recordatorios y Notas.
 
 ## Descargar
 
@@ -67,7 +67,13 @@ Con un Apple ID gratuito la app caduca a los **7 días**: vuelve a pasarla con S
 
 ## Primer uso
 
-Abre la app, pulsa "Crear una cuenta" y escribe tu email y una contraseña (mínimo 6 caracteres). Confirma el email con el enlace que te llega y entra con "Entrar". Usa la misma cuenta en todos tus dispositivos; una vez dentro, funciona también sin conexión.
+La primera vez eliges dónde guardar los datos:
+
+- **Usar en este dispositivo**: sin cuenta, lista al momento. Sin servidor, cada app guarda lo suyo: Calendario no ve los recordatorios de Recordatorios.
+- **Sincronizar con mi servidor**: pega la dirección y la clave pública de tu Supabase ([guía](https://github.com/danieldiaz06/servidor/blob/main/docs/servidor-propio.md)) y entra con tu cuenta.
+
+Se puede cambiar después desde la barra lateral, abajo; lo que ya tenías se sube al entrar. Para otro dispositivo, pulsa
+«Sincronizado» › «Copiar código para otro dispositivo». No hay un servidor público: el mío es personal.
 
 ## Atajos (Windows y Linux)
 
@@ -92,7 +98,7 @@ Para ver en tu calendario los de otros sitios (Canvas, Google, Outlook, iCloud�
 
 ## Usar tus datos desde Claude (u otra IA)
 
-Desde la app (icono del robot, junto a sincronizar) puedes crear un enlace de conector MCP para que tu
+Con tu servidor y el [conector instalado](https://github.com/danieldiaz06/servidor/blob/main/docs/servidor-propio.md#opcional-conectar-tu-ia-mcp), desde la app (icono del robot, junto a sincronizar) puedes crear un enlace de conector MCP para que tu
 asistente vea y cambie tus datos. Cómo funciona y cómo añadirlo: [servidor](https://github.com/danieldiaz06/servidor).
 
 ## Desarrollo
